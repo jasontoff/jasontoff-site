@@ -90,10 +90,12 @@
         const d = r() ** 2.4 * 62, vx = 1200 - jx, vy = 500 - jy, l = Math.hypot(vx, vy), x = jx + vx / l * d, y = jy + vy / l * d;
         if (y > 478 + d * .5) hairs(x, y, (x < 1200 ? 1 : -1) * r() * 7, 8 + r() * 9, d < 10 ? 1.7 : 1.2);
       }
+      // a solid moustache under the loose hairs, so it holds together when it is small or dark
+      if (look.beard) { curve(c, FF([[1200, 526], [1218, 519], [1246, 531], [1268, 548], [1276, 558], [1256, 555], [1236, 549], [1216, 545], [1200, 549], [1184, 545], [1164, 550], [1144, 557], [1124, 561], [1132, 550], [1154, 532], [1182, 519]])); c.fillStyle = `rgba(0,0,0,${night ? .62 : .35})`; c.fill(); }
       // moustache: full under the nose, running down past the corners of the mouth
       for (let i = 0; i < 190 * Math.min(1, look.beard * 1.1); i++) { const t = r() * 2 - 1, u = Math.abs(t), x = 1200 + t * 84, y = 517 + u ** 1.6 * 44 + r() * (30 - u * 8); hairs(x, y, t * 9, 9, u < .5 ? 1.5 : 1.15); }
       for (let i = 0; i < 36 * look.beard; i++) { const sd = i % 2 ? 1 : -1, y = 560 + r() * 74; hairs(1200 + sd * (84 + r() * 20 - (y - 560) * .1), y, sd * 2, 11, 1.2); }
-      for (let i = 0; i < 60 * look.beard; i++) { const y = 604 + r() * 46; hairs(1199 + (r() - .5) * (40 - (y - 604) * .3), y, (r() - .5) * 5, 11, 1.6); }
+      for (let i = 0; i < 34 * look.beard; i++) { const y = 608 + r() * 46; hairs(1199 + (r() - .5) * (40 - (y - 604) * .3), y, (r() - .5) * 5, 11, 1.6); }
     });
     // nose: soft bridge, round wings
     curve(c, FF([[1166, 462], [1154, 482], [1156, 502], [1170, 509], [1180, 504]]), false); ink(c, null, 1.8);
@@ -148,8 +150,7 @@
   }
   const sheepX = t => 676 + Math.sin(t * .17) * 62;
 
-  const n2 = nt => nt ? 80 : 190;
-  const mouthOpen = () => { const p = prog('ah'); return p < 0 ? 0 : Math.min(1, Math.sin(p * Math.PI) * 2.2); };
+    const mouthOpen = () => { const p = prog('ah'); return p < 0 ? 0 : Math.min(1, Math.sin(p * Math.PI) * 2.2); };
 
   // On a narrow screen the sun moves to the left, where there is room for it.
   const sunAt = () => G.W < 500 ? [414, 118, .8] : [745, G.H < 420 ? 210 : 178, 1];
@@ -249,10 +250,12 @@
       // mouth
       if (lift) wideOpen(c, m, 374 - lift, nt);
       else {
-        curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1240, 584], [1202, 596], [1162, 585]])); ink(c, n2(nt), 1.2);
-        curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1230, 569], [1202, 573], [1168, 570]])); ink(c, nt ? 50 : 120, 1);
-        curve(c, FF([[1132, 569], [1168, 570], [1190, 569], [1202, 573], [1216, 569], [1242, 569], [1270, 565]]), false); ink(c, null, 2.6);
-        if (nt) { const br = Math.sin(t * 1.4) * .5 + .5; oval(c, X + 1, my + 2, 4.5 + br * 3, 2 + br * 4.5); ink(c, 0, 2); }   // asleep: a small, slow puff
+        // closed, with a small smile. Asleep, the lower lip moves a little with each breath.
+        const br = nt ? Math.sin(t * 1.4) * 2 : 0;
+        curve(c, FF([[1146, 567], [1172, 569], [1202, 572], [1232, 568], [1258, 565], [1238, 585 + br], [1202, 594 + br], [1166, 586 + br]])); ink(c, nt ? 165 : 215, 0);
+        curve(c, FF([[1168, 590 + br], [1202, 597 + br], [1236, 589 + br]]), false); ink(c, null, 1.5);
+        curve(c, FF([[1138, 564], [1162, 558], [1186, 552], [1201, 556], [1216, 552], [1240, 557], [1266, 562], [1232, 569], [1202, 573], [1168, 570]])); ink(c, nt ? 70 : 130, 0);
+        curve(c, FF([[1130, 560], [1142, 567], [1172, 570], [1202, 573], [1232, 569], [1260, 565], [1272, 557]]), false); ink(c, null, 3);
       }
       // hair
       c.save(); c.translate(0, -lift);

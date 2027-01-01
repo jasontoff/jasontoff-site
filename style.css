@@ -36,7 +36,7 @@ nav button[aria-pressed=false]::before{clip-path:polygon(0 33%,27% 33%,55% 0,55%
 /* A phone on its side: the links stand in a column on the right, so they don't cover the scene */
 @media(max-height:480px) and (min-width:560px){
 nav{left:auto;right:max(44px,calc(env(safe-area-inset-right) + 4px));top:auto;bottom:max(16px,calc(env(safe-area-inset-bottom) + 2px));transform:none;flex-direction:column;width:104px}
-nav a,nav button{height:min(40px,calc((100vh - 128px)/6));padding:0;justify-content:center}
+nav a,nav button{height:min(40px,calc((var(--tall,100vh) - 128px)/6));padding:0;justify-content:center}
 nav button{width:auto;border-left:0;border-top:2px solid #000}
 #home{left:auto;right:max(44px,calc(env(safe-area-inset-right) + 4px));top:12px;width:104px;height:44px}
 #about{right:calc(max(44px,env(safe-area-inset-right) + 4px) - 42px);bottom:max(8px,env(safe-area-inset-bottom))}

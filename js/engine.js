@@ -25,8 +25,13 @@ function say(html, secs = 6) {
   if (html) sayTimer = setTimeout(() => { if (sayBox.matches(':hover,:focus-within')) say(html, 3); else sayBox.hidden = true; }, secs * 1000);
 }
 
+// The page's real size. Some phone browsers report innerHeight as if their own
+// toolbars weren't there, so this measures the box the links are placed in.
+const pageSize = () => { const b = document.body.getBoundingClientRect(); return [Math.round(b.width) || innerWidth, Math.round(b.height) || innerHeight]; };
+
 function fit() {
-  const d = Math.max(1, Math.round(devicePixelRatio || 1)), vw = innerWidth, vh = innerHeight;
+  const d = Math.max(1, Math.round(devicePixelRatio || 1)), [vw, vh] = pageSize();
+  document.body.style.setProperty('--tall', vh + 'px');
   const step = v => Math.floor(v * d + .001) / d, up = v => Math.ceil(v * d - .001) / d;
   const want = Math.max(Math.min(vw / 560, vh / (touch.matches && !rail.matches ? 430 : 400)), vh / 640);
   G.S = Math.max(step(want), up(Math.max(vw / WORLD.w, vh / WORLD.h)), 1 / d);
@@ -39,10 +44,11 @@ function fit() {
   look(G.at ?? 520); dirty = true;
 }
 // Point the camera. Each scene names the span that matters, top to bottom, and
-// at rest that sits in the part of the window the links don't cover.
+// at rest that sits in the part of the window the links don't cover: just above
+// the links, until there is enough room for a caption over it as well.
 function rest() {
-  const [top, end] = G.scene?.span ?? [150, 500], room = G.H - G.foot, spare = room - (end - top);
-  return end + Math.max(0, spare * .4) - room + G.H / 2;
+  const [top, end] = G.scene?.span ?? [150, 500], free = G.H - G.foot, spare = free - (end - top), caption = (rail.matches ? 56 : 84) / G.S;
+  return end + Math.max(clamp(spare, 0, 2), (spare - caption) * .5) - free + G.H / 2;
 }
 function look(x, y = rest()) {
   G.at = x; G.cx = clamp(x + G.rail / 2, G.W / 2, WORLD.w - G.W / 2);
@@ -157,7 +163,7 @@ view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) {
 addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) G.scene.key?.(e); });
 // Turning, folding and unfolding all change the window's size.
 let size = '';
-new ResizeObserver(() => { const now = innerWidth + 'x' + innerHeight; if (G.scene && now !== size) { size = now; fit(); } }).observe(document.body);
+new ResizeObserver(() => { const now = pageSize().join('x'); if (G.scene && now !== size) { size = now; fit(); } }).observe(document.body);
 addEventListener('resize', () => { if (G.scene) fit(); });
 
 const homeBtn = document.getElementById('home');
