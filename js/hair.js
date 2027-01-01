@@ -12,7 +12,7 @@
     const rows = [[430, 30, 60], [462, 36, 30], [505, 44, 0], [560, 54, 0], [625, 62, 0]];
     rows.forEach(([y, s, d], k) => { const spots = []; for (let x = -20; x < 1080; x += s * 1.15) { const e = Math.abs(x - X) / 520; spots.push([x + (r() - .5) * 12, y + e * e * 90 + (r() - .5) * 16, s * (.85 + r() * .3)]); } curls(c, spots, 50 + k, (nt ? 70 : 0) + d); });
   }
-  const BOARDS = [['X', 'https://x.com/jasontoff', 1], ['Instagram', 'https://www.instagram.com/toff/', -1], ['YouTube', 'https://www.youtube.com/jasonfolds5', 1], ['LinkedIn', 'https://www.linkedin.com/in/jasontoff', -1], ['Things', 'https://things.inc', 1], ['PALS', 'https://www.palsprograms.org/', -1]].map(([t, href, d], i) => ({ t, href, d, y: 220 + i * 33 }));
+  const BOARDS = [['LinkedIn', 'https://www.linkedin.com/in/jasontoff'], ['X', 'https://x.com/jasontoff'], ['Instagram', 'https://www.instagram.com/toff/'], ['YouTube', 'https://www.youtube.com/jasonfolds5'], ['Things', 'https://things.inc'], ['PALS', 'https://www.palsprograms.org/']].map(([t, href], i) => ({ t, href, d: i % 2 ? -1 : 1, y: 220 + i * 33 }));
   const PX = 520;
   const S = Scenes.hair = {
     cy: 325, look: X,
