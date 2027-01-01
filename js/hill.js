@@ -270,11 +270,12 @@
       // a bird that lives in there
       const b = prog('hair'); if (b >= 0) { const bx = X - 40 - b * 260, by = 120 - Math.sin(b * 2.4) * 45; at(c, bx, by, 0, 1, () => { const f = Math.sin(t * 26) * 9; oval(c, 0, 0, 9, 6); ink(c, PAPER, 2); poly(c, [[-9, -1], [-15, 1], [-9, 3]]); ink(c, INK, 1); poly(c, [[2, -2], [8, -4 - f], [10, 0]]); ink(c, INK, 2); c.fillRect(-5, -2, 2, 2); }); }
       // door in the ear
-      const op = G.hover === ear ? 1 : 0; if (!op) { oval(c, X - 102, 302, 9, 16); ink(c, 190, 2); for (const k of [-3, 2]) line(c, [[X - 102 + k, 289], [X - 102 + k, 315]], 1.2); oval(c, X - 96, 303, 1.8); ink(c, INK, 0); }
-      else {   // open: a clean dark doorway, with the door swung out to the left on its hinges
-        const dx = X - 101; oval(c, dx, 302, 10, 17); ink(c, null, 5.5); ink(c, INK, 2.6, PAPER);
-        curve(c, [[dx - 11, 291], [dx - 17, 284], [dx - 26, 286], [dx - 29, 303], [dx - 26, 321], [dx - 17, 322], [dx - 11, 313]]); ink(c, PAPER, 2.4);
-        line(c, [[dx - 19, 289], [dx - 19, 317]], 2); oval(c, dx - 24.5, 304, 1.9); ink(c, INK, 0);
+      // The frame and doorway are the same open or shut; only the door itself moves.
+      const dx = X - 102, op = G.hover === ear; oval(c, dx, 302, 9, 16); ink(c, null, 4.4, PAPER); ink(c, op ? INK : 190, 2);
+      if (!op) { for (const k of [-3, 2]) line(c, [[dx + k, 289], [dx + k, 315]], 1.2); oval(c, dx + 6, 303, 1.8); ink(c, INK, 0); }
+      else {   // swung out to the left, on hinges at the left edge of the doorway
+        curve(c, [[dx - 10, 293], [dx - 14, 286], [dx - 19, 288], [dx - 21, 302], [dx - 19, 317], [dx - 14, 318], [dx - 10, 311]]); ink(c, 225, 2);
+        line(c, [[dx - 15, 290], [dx - 15, 314]], 1.2); oval(c, dx - 18, 303, 1.6); ink(c, INK, 0);
       }
       c.restore();
       ladder(c, X - 150, 456, X - 105, 322 - lift, 19, 9);
