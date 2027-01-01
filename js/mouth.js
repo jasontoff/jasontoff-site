@@ -44,6 +44,13 @@
   const hit = (id, note) => { play(id, .35); Sound.key(note); };
   const strike = note => { const w = teeth.find(t => t.note === note), b = gaps.find(g => g.note === note); if (w) play('t' + w.i, .35); if (b) play('g' + b.i, .35); Sound.key(note, { vol: .16 }); };
 
+  // The uvula is drawn once, hanging straight, then put down a row at a time so it can bend.
+  let straight = null;
+  const dangle = () => {
+    if (!straight) { straight = document.createElement('canvas'); straight.width = 100; straight.height = 172; const c = straight.getContext('2d'); at(c, 50, 6, 0, 1.3, () => { curve(c, [[-26, 0], [-11, 52], [-8, 76], [-17, 96], [-11, 116], [0, 121], [11, 116], [17, 96], [8, 76], [11, 52], [26, 0]]); ink(c, fade(c, -18, 0, 18, 0, [0, 245], [.6, 170], [1, 50]), 3); }); }
+    return straight;
+  };
+
   const S = Scenes.mouth = {
     span: [176, 520], look: X, playable: true,
     enter() { if (!this.met) { this.met = true; say('I play a little piano.', 5); } },
@@ -62,8 +69,8 @@
       curve(c, [[X, 486 - wag], [X + 4, 540 - wag * .5], [X - 2, 690]], false); ink(c, null, 3); const r = dice(2); for (let i = 0; i < 70; i++) { oval(c, X + (r() - .5) * 270, 505 + r() * 150 - wag * .7, 2.2, 1.4); ink(c, i % 2 ? 110 : 255, .8); }
       const d = bump('lick'); thought(c, X + 78, 516 - wag - d * 34, 1.15, { look: [clamp((G.mouse.x - 600) / 150, -1, 1), clamp((G.mouse.y - 480) / 100, -1, 1)], arms: d ? [-1.2, -1.2] : [.2 + Math.sin(t * 3) * .3, .2 + Math.cos(t * 3) * .3], mouth: d ? 'o' : 'smile', seed: 7 });
       // uvula
-      const u = prog('bell'), sw = u < 0 ? Math.sin(t * .9) * .03 : Math.sin(u * 26) * .26 * (1 - u);   // it hangs from the top, so only the end swings
-      at(c, X, 68, sw, 1.3, () => { curve(c, [[-26, 0], [-11, 52], [-8, 76], [-17, 96], [-11, 116], [0, 121], [11, 116], [17, 96], [8, 76], [11, 52], [26, 0]]); ink(c, fade(c, -18, 0, 18, 0, [0, 245], [.6, 170], [1, 50]), 3); });
+      const u = prog('bell'), sw = u < 0 ? Math.sin(t * .9) * .03 : Math.sin(u * 26) * .2 * (1 - u);   // it bends, so the top stays put and the end swings
+      for (let y = 0; y < 172; y++) c.drawImage(dangle(), 0, y, 100, 1, X - 50 - sw * y * y / 130, 62 + y, 100, 1);
       // ladder up
       ladder(c, 262, 480, 262, 60, 24, 20); plate(c, 'EYES', 262, 496);
     },

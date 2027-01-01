@@ -34,7 +34,9 @@
       // signpost
       box(c, PX - 5, 190, 10, 262); ink(c, fade(c, PX - 5, 0, PX + 5, 0, [0, 255], [1, 80]), 2.6); oval(c, PX, 187, 8); ink(c, PAPER, 2.6);
       BOARDS.forEach((s, i) => { const h = G.hover?.href === s.href, w = 104;
-        at(c, PX, s.y, 0, 1, () => { const d = s.d; poly(c, [[-d * w * .42, -13], [d * w * .5, -13], [d * (w * .5 + 14), 0], [d * w * .5, 13], [-d * w * .42, 13]]); ink(c, h ? 0 : 250, 3); words(c, s.t, d * 7, 0, 20, h ? PAPER : INK); }); });
+        at(c, PX, s.y, 0, 1, () => { const d = s.d; poly(c, [[-d * w * .42, -13], [d * w * .5, -13], [d * (w * .5 + 14), 0], [d * w * .5, 13], [-d * w * .42, 13]]); ink(c, h ? 0 : 250, 3);
+          if (h) { poly(c, [[-d * (w * .42 - 2.3), -10.7], [d * (w * .5 - 1), -10.7], [d * (w * .5 + 11), 0], [d * (w * .5 - 1), 10.7], [-d * (w * .42 - 2.3), 10.7]]); ink(c, null, 1.6, PAPER); }   // keeps its edge at night
+          words(c, s.t, d * 7, 0, 20, h ? PAPER : INK); }); });
       // nest and egg
       const e = prog('egg'), hatch = e > .25;
       if (hatch) { const q = (e - .25) / .75; thought(c, 690, 418 - Math.sin(q * Math.PI) * 26, .8, { mouth: 'smile', arms: [-1 + Math.sin(t * 20) * .4, -1 + Math.cos(t * 20) * .4], seed: 11 }); }
