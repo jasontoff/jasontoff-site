@@ -45,7 +45,7 @@
   const strike = note => { const w = teeth.find(t => t.note === note), b = gaps.find(g => g.note === note); if (w) play('t' + w.i, .35); if (b) play('g' + b.i, .35); Sound.key(note, { vol: .16 }); };
 
   const S = Scenes.mouth = {
-    cy: 325, look: X, playable: true,
+    span: [176, 520], look: X, playable: true,
     enter() { if (!this.met) { this.met = true; say('I play a little piano.', 5); } },
     draw(c, t) {
       backdrop('mouth', cave); out(c, t);

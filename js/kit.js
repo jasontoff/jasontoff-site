@@ -63,6 +63,34 @@ function cloud(c, x, y, s, wet = 0) {
 }
 function star(c, x, y, r) { c.fillStyle = PAPER; c.fillRect(x - r, y, r * 2 + 1, 1); c.fillRect(x, y - r, 1, r * 2 + 1); }
 
+// The moon: a lit ball with craters pressed into it, speckled instead of dithered.
+// Each crater is [x, y, size] on a face that runs from -1 to 1. Drawn once per size.
+const CRATERS = [[-.34, -.3, .3], [.3, .02, .2], [-.08, .46, .27], [.52, -.46, .17], [-.72, .2, .16], [.1, -.68, .15], [.62, .42, .18], [-.52, .68, .13], [.02, -.06, .09], [-.28, .16, .07], [.24, -.34, .08], [.36, .74, .11], [-.74, -.34, .09], [.84, -.06, .1]];
+const moons = {};
+function moon(c, x, y, r) {
+  let k = moons[r];
+  if (!k) {
+    k = moons[r] = document.createElement('canvas'); const n = k.width = k.height = r * 2 + 8, p = k.getContext('2d'), d = p.createImageData(n, n), roll = dice(9);
+    const L = [.5, -.52, .69];                                // light from the upper right
+    for (let j = 0, i = 0; j < n; j++) for (let q = 0; q < n; q++, i += 4) {
+      const u = (q + .5 - n / 2) / r, v = (j + .5 - n / 2) / r, a = Math.atan2(v, u), edge = 1 + Math.sin(a * 3 + 1) * .012 + Math.sin(a * 7) * .01, m = Math.hypot(u, v) / edge, dot = roll();
+      if (m > 1) { if (m < 1 + 3 / r) d.data[i + 3] = 255; continue; }   // thin black edge
+      let nx = u, ny = v, nz = Math.sqrt(Math.max(0, 1 - m * m)), rim = 0;
+      for (const [cx, cy, s] of CRATERS) {
+        const cz = Math.sqrt(Math.max(.05, 1 - cx * cx - cy * cy)), away = Math.hypot(cx, cy) || 1, ax = cx / away, ay = cy / away;
+        const along = ((u - cx) * ax + (v - cy) * ay) / cz, across = -(u - cx) * ay + (v - cy) * ax, e = Math.hypot(along, across) / s;
+        if (e < 1) { const w = e * 1.25; nx -= (u - cx) / s * w; ny -= (v - cy) / s * w; }
+        else if (e < 1.22) { const w = (1.22 - e) * 3.4; nx += (u - cx) / s * w; ny += (v - cy) / s * w; }
+        if (e > .96 && e < 1.1) rim = .2;
+      }
+      const lit = (nx * L[0] + ny * L[1] + nz * L[2]) / Math.hypot(nx, ny, nz), on = .1 + lit * 1.25 + rim > dot * .94 + .03;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = on ? 255 : 0; d.data[i + 3] = 255;
+    }
+    p.putImageData(d, 0, 0);
+  }
+  c.drawImage(k, Math.round(x - k.width / 2), Math.round(y - k.height / 2));
+}
+
 // A tuft of grass
 function tuft(c, x, y, s, r) {
   for (let i = -2; i <= 2; i++) { const h = s * (.6 + r() * .7); c.beginPath(); c.moveTo(x + i * 2, y); c.quadraticCurveTo(x + i * 2.5, y - h * .6, x + i * 4 + (r() - .5) * 3, y - h); ink(c, null, 1.6); }

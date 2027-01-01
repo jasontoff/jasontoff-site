@@ -56,7 +56,7 @@
   }
   const vineLen = t => (t % 6) / 6;
   const S = Scenes.eyes = {
-    cy: 325, look: X,
+    span: [150, 498], look: X,
     enter() { if (!this.met) { this.met = true; say('This is where I sit.', 5); } },
     draw(c, t) {
       backdrop('eyes', room);

@@ -15,12 +15,12 @@
   const BOARDS = [['LinkedIn', 'https://www.linkedin.com/in/jasontoff'], ['X', 'https://x.com/jasontoff'], ['Instagram', 'https://www.instagram.com/toff/'], ['YouTube', 'https://www.youtube.com/jasonfolds5'], ['Things', 'https://things.inc'], ['PALS', 'https://www.palsprograms.org/']].map(([t, href], i) => ({ t, href, d: i % 2 ? -1 : 1, y: 220 + i * 33 }));
   const PX = 520;
   const S = Scenes.hair = {
-    cy: 325, look: X,
+    span: [172, 498], look: X,
     draw(c, t) {
       const nt = G.night; backdrop('sky' + nt, k => sky(k, nt));
       const dr = Math.sin(t * .06) * 40;
       cloud(c, 250 + dr, 330, 1, nt ? .9 : 0); cloud(c, 850 - dr, 356, .8, nt ? .9 : 0); cloud(c, 120 - dr, 200, .7, nt ? .9 : 0); cloud(c, 900 + dr, 170, 1.1, nt ? .9 : 0);
-      if (nt) { oval(c, 640, 180, 22); ink(c, 255, 0); oval(c, 634, 174, 5); ink(c, 180, 0); oval(c, 648, 188, 6); ink(c, 180, 0); }
+      if (nt) G.W < 500 ? moon(c, 630, 150, 32) : moon(c, 690, 192, 40);
       // balloon
       const b = prog('fly'), up = b < 0 ? 0 : Math.sin(b * Math.PI) * 260, bx = 352 + Math.sin(t * .8) * 5 + (b < 0 ? 0 : Math.sin(b * 12) * 24), by = 300 - up;
       curve(c, [[bx, by - 62], [bx + 40, by - 40], [bx + 34, by + 4], [bx + 9, by + 34], [bx - 9, by + 34], [bx - 34, by + 4], [bx - 40, by - 40]]); ink(c, glow(c, bx - 14, by - 36, 4, 74, PAPER, grey(70)), 3);

@@ -151,16 +151,19 @@
   const n2 = nt => nt ? 80 : 190;
   const mouthOpen = () => { const p = prog('ah'); return p < 0 ? 0 : Math.min(1, Math.sin(p * Math.PI) * 2.2); };
 
+  // On a narrow screen the sun moves to the left, where there is room for it.
+  const sunAt = () => G.W < 500 ? [414, 118, .8] : [745, G.H < 420 ? 210 : 178, 1];
+
   const S = Scenes.hill = {
-    cy: 329, look: X,
+    span: [136, 508], look: X,
     enter() { if (!this.met) { this.met = true; say('Hi, I’m Jason. Come on in.', 7); } },
     draw(c, t) {
       const nt = G.night;
       backdrop('hill' + nt, k => paint(k, nt));
       // sun or moon
-      const sy = 178, sx = 745, dip = bump('sun') * 10;
-      if (nt) { oval(c, sx, sy + dip, 30); ink(c, 255, 0); for (const [a, b, q] of [[-9, -6, 6], [8, 9, 8], [11, -12, 4]]) { oval(c, sx + a, sy + b + dip, q); ink(c, 175, 0); } }
-      else { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .12; poly(c, [[sx + Math.cos(a - .1) * 34, sy + dip + Math.sin(a - .1) * 34], [sx + Math.cos(a) * 48, sy + dip + Math.sin(a) * 48], [sx + Math.cos(a + .1) * 34, sy + dip + Math.sin(a + .1) * 34]]); ink(c, PAPER, 2); } oval(c, sx, sy + dip, 29); ink(c, PAPER, 2.5); }
+      const [sx, sy0, sz] = sunAt(), sy = sy0 + bump('sun') * 10;
+      if (nt) moon(c, sx, sy, Math.round(50 * sz));
+      else at(c, sx, sy, 0, sz, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .12; poly(c, [[Math.cos(a - .1) * 34, Math.sin(a - .1) * 34], [Math.cos(a) * 48, Math.sin(a) * 48], [Math.cos(a + .1) * 34, Math.sin(a + .1) * 34]]); ink(c, PAPER, 2); } oval(c, 0, 0, 29); ink(c, PAPER, 2.5); });
       const drift = Math.sin(t * .05) * 30;
       cloud(c, 262 + drift, 190, 1.05, nt ? .9 : bump('rain') * .9); cloud(c, 930 - drift, 250, .8, nt ? .9 : 0); cloud(c, 70 + drift, 120, .9, nt ? .9 : 0); cloud(c, 620 + drift * 2, 60, 1.1, nt ? .9 : 0);
       if (prog('rain') >= 0) for (let i = 0; i < 26; i++) { const q = (i * .37 + t * 2.2) % 1, x = 215 + drift + (i * 37 % 100); line(c, [[x, 212 + q * 190], [x - 2, 222 + q * 190]], 1.6, nt ? PAPER : INK); }
@@ -230,7 +233,7 @@
     { name: 'Eyebrows', box: big(X - 82, 244, 166, 24), act() { if (wake()) return; play('brow', .5); Sound.tone(300, .25, { to: 800, type: 'sine', vol: .2 }); } },
     { name: 'Flag. Go up to the hair', box: big(X + 26, 48, 46, 58), act: s => go('hair', s) },
     { name: 'Hair', box: big(X - 124, 86, 242, 150), hit: p => p.y < 446 - 245 * SIZE || Math.abs(p.x - X) > 93 * SIZE, act() { if (prog('hair') >= 0) return; play('hair', 1.5); Sound.noise(.3, { f: 3000, vol: .3 }); for (let i = 0; i < 5; i++) Sound.tone(1900, .07, { to: 2700, type: 'sine', vol: .1, at: .3 + i * .16 }); } },
-    { name: 'Sun and moon', box: [697, 130, 96, 96], act() { G.night = !G.night; play('sun', .4); Sound.tone(G.night ? 660 : 330, .6, { to: G.night ? 220 : 880, type: 'triangle', vol: .2 }); } },
+    { name: 'Sun and moon', get box() { const [x, y, z] = sunAt(); return [x - 48 * z, y - 48 * z, 96 * z, 96 * z]; }, act() { G.night = !G.night; play('sun', .4); Sound.tone(G.night ? 660 : 330, .6, { to: G.night ? 220 : 880, type: 'triangle', vol: .2 }); } },
     { name: 'Cloud', box: [205, 150, 125, 62], act() { play('rain', 2.4); Sound.noise(2.2, { f: 3800, vol: .16, attack: .3 }); } },
   ];
 

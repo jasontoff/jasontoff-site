@@ -7,8 +7,11 @@ const view = document.getElementById('view'), show = view.getContext('2d');
 const pad = document.createElement('canvas'), pen = pad.getContext('2d', { willReadFrequently: true });
 const sayBox = document.getElementById('say'), spotsBox = document.getElementById('spots');
 
+const nav = document.querySelector('nav'), touch = matchMedia('(pointer: coarse)');
+const rail = matchMedia('(max-height: 480px) and (min-width: 560px)');   // same as in style.css
+
 const Scenes = {};
-const G = { scene: null, name: '', T: 0, W: 0, H: 0, S: 1, cx: 0, cy: 0, mouse: { x: 520, y: 300, in: false }, night: false, hover: null, focus: null, shake: 0, acts: {} };
+const G = { scene: null, name: '', T: 0, W: 0, H: 0, S: 1, cx: 0, cy: 0, mouse: { x: 520, y: 300, in: false }, night: false, hover: null, focus: null, shake: 0, acts: {}, at: 520, rail: 0, foot: 0 };
 let pixels, dots, iris = null, dirty = true, sayTimer = 0;
 
 // Small one-off animations: play('wink', .5), then prog('wink') runs 0..1, else -1
@@ -25,17 +28,25 @@ function say(html, secs = 6) {
 function fit() {
   const d = Math.max(1, Math.round(devicePixelRatio || 1)), vw = innerWidth, vh = innerHeight;
   const step = v => Math.floor(v * d + .001) / d, up = v => Math.ceil(v * d - .001) / d;
-  const want = Math.max(Math.min(vw / 560, vh / 400), vh / 640);
+  const want = Math.max(Math.min(vw / 560, vh / (touch.matches && !rail.matches ? 430 : 400)), vh / 640);
   G.S = Math.max(step(want), up(Math.max(vw / WORLD.w, vh / WORLD.h)), 1 / d);
   G.W = Math.min(WORLD.w, Math.ceil(vw / G.S)); G.H = Math.min(WORLD.h, Math.ceil(vh / G.S));
   view.width = pad.width = G.W; view.height = pad.height = G.H;
   view.style.width = G.W * G.S + 'px'; view.style.height = G.H * G.S + 'px';
   pixels = show.createImageData(G.W, G.H); dots = new Uint32Array(pixels.data.buffer);
-  look(G.scene ? G.cx + 0 : 520); dirty = true;
+  const bar = nav.getBoundingClientRect();
+  G.rail = rail.matches ? (vw - bar.left) / G.S : 0; G.foot = rail.matches ? 0 : (vh - bar.top + 6) / G.S;
+  look(G.at ?? 520); dirty = true;
 }
-function look(cx) {
-  G.cx = clamp(cx, G.W / 2, WORLD.w - G.W / 2);
-  G.cy = clamp(G.scene?.cy ?? 325, G.H / 2, WORLD.h - G.H / 2);
+// Point the camera. Each scene names the span that matters, top to bottom, and
+// at rest that sits in the part of the window the links don't cover.
+function rest() {
+  const [top, end] = G.scene?.span ?? [150, 500], room = G.H - G.foot, spare = room - (end - top);
+  return end + Math.max(0, spare * .4) - room + G.H / 2;
+}
+function look(x, y = rest()) {
+  G.at = x; G.cx = clamp(x + G.rail / 2, G.W / 2, WORLD.w - G.W / 2);
+  G.cy = clamp(y, G.H / 2, WORLD.h - G.H / 2);
 }
 const camX = () => Math.round(G.cx - G.W / 2), camY = () => Math.round(G.cy - G.H / 2);
 
@@ -109,7 +120,7 @@ function arrive(name, lookAt) {
     return b;
   }));
   // On a narrow screen, arrive with a small pan so it's clear there is more to either side.
-  if (G.W < 480 && !calm.matches) { G.glide = { from: G.cx - 110, to: G.cx, t0: performance.now() }; look(G.cx - 110); }
+  if (G.W < 480 && !calm.matches) { G.glide = { from: G.at - 110, to: G.at, t0: performance.now() }; look(G.at - 110); }
   G.scene.enter?.();
 }
 function poke(s, p) { if (iris) return; Sound.wake(); s.act(s, p); dirty = true; }
@@ -122,7 +133,7 @@ let drag = null;
 view.addEventListener('pointerdown', e => {
   if (!G.scene) return;
   G.focus = G.glide = null; view.setPointerCapture(e.pointerId);
-  drag = { x: e.clientX, cx: G.cx, moved: false };
+  drag = { x: e.clientX, y: e.clientY, at: G.cx - G.rail / 2, cy: G.cy, moved: false };
   Object.assign(G.mouse, where(e), { in: true });
   const s = G.scene.playable && under(where(e)); if (s?.keyed) { poke(s); drag.key = s; }
   dirty = true;
@@ -131,7 +142,7 @@ view.addEventListener('pointermove', e => {
   if (!G.scene) return;
   const p = where(e); Object.assign(G.mouse, p, { in: true });
   if (drag?.key) { const s = under(p); if (s?.keyed && s !== drag.key) { poke(s); drag.key = s; } }
-  else if (drag && G.W < 700) { const d = e.clientX - drag.x; if (Math.abs(d) > 8) drag.moved = true; if (drag.moved) look(drag.cx - d / G.S); }
+  else if (drag && (e.pointerType !== 'mouse' || G.W < 700)) { const d = e.clientX - drag.x, f = e.clientY - drag.y; if (Math.hypot(d, f) > 8) drag.moved = true; if (drag.moved) look(drag.at - d / G.S, drag.cy - f / G.S); }
   const h = e.pointerType === 'mouse' ? under(p) : null;
   if (h !== G.hover) { G.hover = h; document.documentElement.style.cursor = h ? Hands.point : Hands.open; }
   dirty = true;
@@ -141,12 +152,16 @@ view.addEventListener('pointerup', e => {
   drag = null;
 });
 view.addEventListener('pointercancel', () => drag = null);
-view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) { look(G.cx + e.deltaX / G.S); dirty = true; } }, { passive: true });
+view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) { look(G.cx - G.rail / 2 + e.deltaX / G.S, G.cy); dirty = true; } }, { passive: true });
 addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) G.scene.key?.(e); });
-addEventListener('resize', fit);
+// Turning, folding and unfolding all change the window's size.
+let size = '';
+new ResizeObserver(() => { const now = innerWidth + 'x' + innerHeight; if (G.scene && now !== size) { size = now; G.glide = null; fit(); } }).observe(document.body);
+addEventListener('resize', () => { if (G.scene) fit(); });
 
 const homeBtn = document.getElementById('home');
 homeBtn.onclick = () => go('hill');
+document.getElementById('about').onclick = () => { Sound.wake(); Sound.pop(); say('About this website: the design was inspired by <a href="https://en.wikipedia.org/wiki/Cosmic_Osmo_and_the_Worlds_Beyond_the_Mackerel" target="_blank" rel="noopener">Cosmic Osmo</a>, one of the first computer games I ever played.', 12); };
 const soundBtn = document.getElementById('sound');
 soundBtn.onclick = () => { Sound.on = !Sound.on; soundBtn.setAttribute('aria-pressed', Sound.on); if (Sound.on) Sound.pop(); };
 
