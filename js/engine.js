@@ -157,7 +157,7 @@ view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) {
 addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) G.scene.key?.(e); });
 // Turning, folding and unfolding all change the window's size.
 let size = '';
-new ResizeObserver(() => { const now = innerWidth + 'x' + innerHeight; if (G.scene && now !== size) { size = now; G.glide = null; fit(); } }).observe(document.body);
+new ResizeObserver(() => { const now = innerWidth + 'x' + innerHeight; if (G.scene && now !== size) { size = now; fit(); } }).observe(document.body);
 addEventListener('resize', () => { if (G.scene) fit(); });
 
 const homeBtn = document.getElementById('home');
