@@ -161,7 +161,7 @@ addEventListener('resize', () => { if (G.scene) fit(); });
 
 const homeBtn = document.getElementById('home');
 homeBtn.onclick = () => go('hill');
-document.getElementById('about').onclick = () => { Sound.wake(); Sound.pop(); say('About this website: the design was inspired by <a href="https://en.wikipedia.org/wiki/Cosmic_Osmo_and_the_Worlds_Beyond_the_Mackerel" target="_blank" rel="noopener">Cosmic Osmo</a>, one of the first computer games I ever played.', 12); };
+document.getElementById('about').onclick = () => { Sound.wake(); Sound.pop(); say('The design for this website was inspired by <a href="https://en.wikipedia.org/wiki/Cosmic_Osmo_and_the_Worlds_Beyond_the_Mackerel" target="_blank" rel="noopener">Cosmic Osmo</a>, one of the first computer games I ever played.', 12); };
 const soundBtn = document.getElementById('sound');
 soundBtn.onclick = () => { Sound.on = !Sound.on; soundBtn.setAttribute('aria-pressed', Sound.on); if (Sound.on) Sound.pop(); };
 
