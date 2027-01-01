@@ -1,0 +1,166 @@
+// The world is 1040 x 680 dots. The window shows as much of it as fits, in
+// whole-number dots, and every frame is reduced to black and white.
+const WORLD = { w: 1040, h: 680 };
+const BAYER = Uint8Array.from([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], v => v * 16 + 8);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const view = document.getElementById('view'), show = view.getContext('2d');
+const pad = document.createElement('canvas'), pen = pad.getContext('2d', { willReadFrequently: true });
+const sayBox = document.getElementById('say'), spotsBox = document.getElementById('spots');
+
+const Scenes = {};
+const G = { scene: null, name: '', T: 0, W: 0, H: 0, S: 1, cx: 0, cy: 0, mouse: { x: 520, y: 300, in: false }, night: false, hover: null, focus: null, shake: 0, acts: {} };
+let pixels, dots, iris = null, dirty = true, sayTimer = 0;
+
+// Small one-off animations: play('wink', .5), then prog('wink') runs 0..1, else -1
+const play = (id, dur = .6) => { G.acts[id] = [performance.now(), dur * 1000]; dirty = true; };
+const prog = id => { const a = G.acts[id]; if (!a) return -1; const t = (performance.now() - a[0]) / a[1]; if (t >= 1) { delete G.acts[id]; return -1; } return t; };
+const bump = id => { const p = prog(id); return p < 0 ? 0 : Math.sin(p * Math.PI); };
+
+function say(html, secs = 6) {
+  clearTimeout(sayTimer);
+  sayBox.hidden = !html; sayBox.innerHTML = html || '';
+  if (html) sayTimer = setTimeout(() => { if (sayBox.matches(':hover,:focus-within')) say(html, 3); else sayBox.hidden = true; }, secs * 1000);
+}
+
+function fit() {
+  const d = Math.max(1, Math.round(devicePixelRatio || 1)), vw = innerWidth, vh = innerHeight;
+  const step = v => Math.floor(v * d + .001) / d, up = v => Math.ceil(v * d - .001) / d;
+  const want = Math.max(Math.min(vw / 560, vh / 400), vh / 640);
+  G.S = Math.max(step(want), up(Math.max(vw / WORLD.w, vh / WORLD.h)), 1 / d);
+  G.W = Math.min(WORLD.w, Math.ceil(vw / G.S)); G.H = Math.min(WORLD.h, Math.ceil(vh / G.S));
+  view.width = pad.width = G.W; view.height = pad.height = G.H;
+  view.style.width = G.W * G.S + 'px'; view.style.height = G.H * G.S + 'px';
+  pixels = show.createImageData(G.W, G.H); dots = new Uint32Array(pixels.data.buffer);
+  look(G.scene ? G.cx + 0 : 520); dirty = true;
+}
+function look(cx) {
+  G.cx = clamp(cx, G.W / 2, WORLD.w - G.W / 2);
+  G.cy = clamp(G.scene?.cy ?? 325, G.H / 2, WORLD.h - G.H / 2);
+}
+const camX = () => Math.round(G.cx - G.W / 2), camY = () => Math.round(G.cy - G.H / 2);
+
+// Backgrounds that don't move are drawn once and kept.
+const kept = {};
+function keep(key, draw) {
+  if (!kept[key]) {
+    const k = document.createElement('canvas'); k.width = WORLD.w; k.height = WORLD.h;
+    draw(k.getContext('2d')); kept[key] = k;
+  }
+  return kept[key];
+}
+const whole = (key, draw) => pen.drawImage(keep(key, draw), 0, 0);
+function backdrop(key, draw) {
+  keep(key, draw);
+  const x = camX(), y = camY();
+  pen.drawImage(kept[key], x, y, G.W, G.H, x, y, G.W, G.H);
+}
+
+function frame() {
+  if (G.glide) { const t = clamp((performance.now() - G.glide.t0) / 1400); look(lerp(G.glide.from, G.glide.to, 1 - (1 - t) ** 3)); if (t >= 1) G.glide = null; }
+  const x0 = camX(), y0 = camY(), sk = G.shake > 0 ? Math.round((Math.random() - .5) * 8) : 0;
+  pen.setTransform(1, 0, 0, 1, -x0 + sk, -y0 + (sk >> 1));
+  G.scene.draw(pen, G.T);
+  if (G.focus) { const [x, y, w, h] = G.focus.box; for (const [k, col] of [[6, INK], [2, PAPER]]) { box(pen, x, y, w, h); ink(pen, null, k, col); } }
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  const src = pen.getImageData(0, 0, G.W, G.H).data;
+  let rad = 1e9, ix = 0, iy = 0;
+  if (iris) {
+    const t = clamp((performance.now() - iris.t0) / 420), far = Math.hypot(G.W, G.H);
+    rad = (iris.closing ? (1 - t) ** 2 : t * t) * far; ix = iris.x; iy = iris.y;
+    if (t >= 1) { if (iris.closing) { arrive(iris.to, iris.look); iris = { closing: false, t0: performance.now(), x: G.W / 2, y: G.H / 2 }; rad = 0; } else iris = null; }
+  }
+  for (let y = 0, i = 0; y < G.H; y++) {
+    const row = ((y + y0) & 3) << 2;
+    for (let x = 0; x < G.W; x++, i++) {
+      const b = BAYER[row | ((x + x0) & 3)];
+      let on = src[i * 4] > b;
+      if (on && rad < 1e9) { const d = rad - Math.hypot(x - ix, y - iy); on = d * 7 > b; }
+      dots[i] = on ? 0xffffffff : 0xff000000;
+    }
+  }
+  show.putImageData(pixels, 0, 0);
+}
+
+let last = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (now - last < 62) return;              // about 16 frames a second, on purpose
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!calm.matches) G.T += dt;
+  if (G.shake > 0) G.shake -= dt;
+  if (calm.matches && !dirty && !iris && !Object.keys(G.acts).length && G.shake <= 0) return;
+  dirty = false; frame();
+}
+
+function go(to, spot, lookAt) {
+  if (iris) return;
+  const b = spot?.box; Sound.step();
+  iris = { closing: true, to, look: lookAt, t0: performance.now(), x: b ? b[0] + b[2] / 2 - camX() : G.W / 2, y: b ? b[1] + b[3] / 2 - camY() : G.H / 2 };
+}
+function arrive(name, lookAt) {
+  G.scene = Scenes[name]; G.name = name; G.acts = {}; G.hover = G.focus = null;
+  look(lookAt ?? G.scene.look ?? 520); say('');
+  homeBtn.hidden = name === 'hill';
+  spotsBox.replaceChildren(...G.scene.spots.map(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name;
+    b.onclick = () => poke(s);
+    b.onfocus = () => { if (!b.matches(':focus-visible')) return; G.focus = s; if (s.box[0] < camX() || s.box[0] + s.box[2] > camX() + G.W) look(s.box[0] + s.box[2] / 2); dirty = true; };
+    b.onblur = () => { G.focus = null; dirty = true; };
+    return b;
+  }));
+  // On a narrow screen, arrive with a small pan so it's clear there is more to either side.
+  if (G.W < 480 && !calm.matches) { G.glide = { from: G.cx - 110, to: G.cx, t0: performance.now() }; look(G.cx - 110); }
+  G.scene.enter?.();
+}
+function poke(s, p) { if (iris) return; Sound.wake(); s.act(s, p); dirty = true; }
+
+const where = e => ({ x: e.clientX / G.S + camX(), y: e.clientY / G.S + camY() });
+function under(p, slack = 0) {
+  return G.scene.spots.find(s => { const [x, y, w, h] = s.box; const near = p.x >= x - slack && p.x <= x + w + slack && p.y >= y - slack && p.y <= y + h + slack; return near && (!s.hit || slack || s.hit(p)); });
+}
+let drag = null;
+view.addEventListener('pointerdown', e => {
+  if (!G.scene) return;
+  G.focus = G.glide = null; view.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, cx: G.cx, moved: false };
+  Object.assign(G.mouse, where(e), { in: true });
+  const s = G.scene.playable && under(where(e)); if (s?.keyed) { poke(s); drag.key = s; }
+  dirty = true;
+});
+view.addEventListener('pointermove', e => {
+  if (!G.scene) return;
+  const p = where(e); Object.assign(G.mouse, p, { in: true });
+  if (drag?.key) { const s = under(p); if (s?.keyed && s !== drag.key) { poke(s); drag.key = s; } }
+  else if (drag && G.W < 700) { const d = e.clientX - drag.x; if (Math.abs(d) > 8) drag.moved = true; if (drag.moved) look(drag.cx - d / G.S); }
+  const h = e.pointerType === 'mouse' ? under(p) : null;
+  if (h !== G.hover) { G.hover = h; document.documentElement.style.cursor = h ? Hands.point : Hands.open; }
+  dirty = true;
+});
+view.addEventListener('pointerup', e => {
+  if (drag && !drag.moved && !drag.key) { const p = where(e), s = under(p) || (e.pointerType !== 'mouse' && under(p, 8)); if (s) poke(s, p); }
+  drag = null;
+});
+view.addEventListener('pointercancel', () => drag = null);
+view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) { look(G.cx + e.deltaX / G.S); dirty = true; } }, { passive: true });
+addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) G.scene.key?.(e); });
+addEventListener('resize', fit);
+
+const homeBtn = document.getElementById('home');
+homeBtn.onclick = () => go('hill');
+const soundBtn = document.getElementById('sound');
+soundBtn.onclick = () => { Sound.on = !Sound.on; soundBtn.setAttribute('aria-pressed', Sound.on); if (Sound.on) Sound.pop(); };
+
+// The two hand-drawn cursors
+const Hands = (() => {
+  const draw = rows => { const k = document.createElement('canvas'); k.width = k.height = 32; const c = k.getContext('2d'); rows.forEach((r, y) => [...r].forEach((v, x) => { if (v !== '.') { c.fillStyle = v === '#' ? '#000' : '#fff'; c.fillRect(x * 2, y * 2, 2, 2); } })); return k.toDataURL(); };
+  const open = draw(['##', '#o##', '#ooo##', '.#oooo##', '.#ooooo#', '..#ooo#', '..#oo#oo#', '...#o#ooo#', '....#.#ooo#', '.......#o#', '........#']);
+  const point = draw(['....##', '...#oo#', '...#oo#', '...#oo###', '...#oo#oo##', '.###oo#oo#o#', '#oo#oooooooo#', '#ooooooooooo#', '.#oooooooooo#', '..#oooooooo#', '...#ooooooo#', '...#ooooooo#', '...#########']);
+  return { open: `url(${open}) 1 1, default`, point: `url(${point}) 9 1, pointer` };
+})();
+
+async function start(name) {
+  document.documentElement.style.cursor = Hands.open;
+  try { await Promise.race([document.fonts.load('20px "Jersey 10"'), new Promise(r => setTimeout(r, 1500))]); } catch {}
+  G.scene = Scenes[name]; fit(); arrive(name);
+  requestAnimationFrame(tick);
+}

@@ -1,0 +1,242 @@
+// The hill, with Jason on it.
+{
+  const X = 520;
+  // Three ways of drawing Jason. Pick one by setting Head.style.
+  // size: how big the head stands. shade: how much shadow is on the skin. beard: how many hairs.
+  // locks, thick: how many strands of hair and how bold. wild: 1 pushes his features further.
+  const STYLES = {
+    engraved:   { size: .815, shade: 1,   beard: 1,   locks: 400, thick: 1,   wild: 0 },
+    ink:        { size: .815, shade: .22, beard: 0,   locks: 70,  thick: 2.9, wild: 0 },
+    caricature: { size: .745, shade: .8,  beard: .8,  locks: 230, thick: 1.5, wild: 1 },
+  };
+  let look = STYLES.engraved, SIZE = look.size;
+  // The face is measured from Jason's portrait. F turns a place in that photo into a place here.
+  const F = ([x, y]) => {
+    if (look.wild) {
+      const up = clamp((300 - y) / 240), low = clamp((y - 470) / 210);
+      x = 1200 + (x - 1200) * (1 + up * .2 - low * .1); y -= up ** 1.2 * 62;
+    }
+    return [X + (x - 1200) * .53, 440 + (y - 685) * .53];
+  }, FF = p => p.map(F);
+  const JAW = [[1029, 430], [1031, 500], [1050, 548], [1080, 600], [1113, 640], [1150, 671], [1200, 686], [1248, 676], [1292, 645], [1330, 600], [1354, 550], [1372, 500], [1376, 430]];
+  const faceShape = c => curve(c, FF([[1032, 230], [1029, 330], ...JAW, [1374, 330], [1362, 230], [1290, 150], [1100, 150]]));
+  const HAIR = [[1030, 490], [1020, 430], [1012, 375], [1000, 335], [993, 285], [990, 258], [966, 236], [982, 200], [978, 158], [1006, 112], [1040, 76], [1085, 50], [1135, 33], [1190, 25], [1245, 36], [1295, 55], [1340, 92], [1378, 130], [1402, 172], [1413, 228], [1421, 280], [1412, 332], [1398, 374], [1391, 430], [1378, 492], [1374, 440], [1377, 380], [1370, 312], [1360, 268], [1352, 228], [1330, 214], [1300, 234], [1256, 246], [1214, 238], [1176, 250], [1138, 264], [1104, 284], [1068, 298], [1046, 308], [1034, 340], [1030, 400]];
+  const hairShape = c => curve(c, FF(HAIR));
+  function hair(c, dark) {
+    const r = dice(12), lit = v => clamp(v - dark, 12, 255);
+    hairShape(c); ink(c, 14, 2);
+    // One loose, wavy lock. They sweep away from the crown and curl at the end.
+    const lock = (x, y, len, w, col) => {
+      let a = Math.atan2(y - 40, x - 1215) + (r() - .5) * 1.5; const bend = (r() < .5 ? -1 : 1) * (.03 + r() * .085), p = [[x, y]];
+      for (let k = 1; k < 11; k++) { a += bend * (.5 + k * .32); x += Math.cos(a) * len / 10; y += Math.sin(a) * len / 10; p.push([x, y]); }
+      curve(c, FF(p), false); ink(c, null, w, col);
+    };
+    within(c, () => hairShape(c), () => {
+      for (let i = 0; i < look.locks; i++) {
+        const x = 965 + r() * 460, y = 20 + (i / look.locks) * 300 + r() * 40, light = clamp(1.15 - Math.hypot(x - 1110, y - 90) / 330) * (.45 + r() * .75);
+        lock(x, y, 70 + r() * 80, 5 * look.thick, 8); lock(x, y, 64 + r() * 80, 2 * look.thick, lit(50 + light * 175));
+      }
+      for (const [x0, x1] of [[998, 1028], [1378, 1412]]) for (let i = 0; i < 46; i++) { const x = lerp(x0, x1, r()), y = 290 + r() * 170; line(c, FF([[x, y], [x + (r() - .5) * 8, y + 26]]), 1.5, lit(i % 2 ? 110 : 20)); }
+    });
+    // flyaways over the top, and the fringe curling on to the forehead
+    for (let i = 0; i < 74; i++) { const t = r(), [x, y] = HAIR[5 + Math.floor(t * 15)]; lock(x + (r() - .5) * 46, y + (r() - .5) * 20 + 6, 26 + r() * 34, 1.5, INK); }
+    for (let i = 0; i < 46; i++) { const t = r(), x = 1046 + t * 262, y = (t < .5 ? lerp(296, 240, t * 2) : 236) + r() * 8 - 8, d = r() < .5 ? 1 : -1, q = 7 + r() * 9, p = []; for (let k = 0; k < 9; k++) { const a = k * .55; p.push([x + d * (1 - Math.cos(a)) * q, y + Math.sin(a) * q * 1.3 + k * 1.1]); } curve(c, FF(p), false); ink(c, null, 1.6); }
+  }
+
+  function paint(c, night) {
+    const r = dice(4), n = v => night ? v * .32 : v;
+    // sky
+    c.fillStyle = night ? fade(c, 0, 0, 0, 420, [0, 0], [.5, 8], [1, 95]) : fade(c, 0, 0, 0, 400, [0, 70], [.35, 150], [.8, 245], [1, 255]);
+    c.fillRect(0, 0, 1040, 680);
+    if (night) for (let i = 0; i < 150; i++) star(c, r() * 1040 | 0, r() * 330 | 0, r() < .15 ? 2 : r() < .4 ? 1 : 0);
+    // far hills, each a different weave
+    const hill = (pts, a, b, y0, y1) => { poly(c, [[-20, 700], [-20, pts[0][1]]]); curve(c, [[-60, 720], ...pts, [1100, 720]], false); c.closePath(); ink(c, fade(c, 0, y0, 0, y1, [0, n(a)], [1, n(b)]), 2); };
+    hill([[-20, 372], [90, 330], [200, 356], [330, 322], [470, 360], [640, 336], [780, 318], [900, 350], [1060, 326]], 225, 150, 320, 400);
+    hill([[-20, 400], [120, 378], [260, 398], [420, 380], [640, 392], [800, 366], [950, 390], [1060, 376]], 120, 215, 366, 440);
+    for (const [x, y, s] of [[70, 392, 1], [92, 388, 1.3], [118, 386, .9], [836, 377, 1.2], [856, 380, .9], [940, 392, 1.4], [962, 392, 1], [250, 400, .8]]) { // cypress trees
+      line(c, [[x, y], [x, y + 6 * s]], 2); curve(c, [[x, y - 34 * s], [x + 6 * s, y - 12 * s], [x + 4 * s, y + 1], [x - 4 * s, y + 1], [x - 6 * s, y - 12 * s]]); ink(c, fade(c, x - 6 * s, 0, x + 6 * s, 0, [0, n(130)], [.6, 10], [1, 0]), 1.6);
+    }
+    // near hill
+    hill([[-20, 470], [150, 436], [330, 418], [520, 412], [700, 420], [890, 440], [1060, 474]], 255, 160, 410, 640);
+    // path from the front up to the ladder
+    curve(c, [[300, 700], [330, 610], [270, 556], [300, 505], [360, 470], [385, 446], [398, 446], [378, 476], [330, 512], [322, 550], [400, 606], [410, 700]]); ink(c, n(250), 2);
+    for (let i = 0; i < 90; i++) { const x = r() * 1040, y = 455 + r() * 215; if (Math.abs(x - 345) > 75) tuft(c, x, y, 4 + r() * 6, r); }
+  }
+
+  function headStill(c, night) {
+    const r = dice(9), n = v => night ? v * .55 : v;
+    const hairs = (x, y, dx, dy, w = 1.5) => line(c, FF([[x, y], [x + dx, y + dy]]), w);
+    // shadow on the grass
+    oval(c, X + 70, 446, 170, 20); ink(c, night ? 10 : 110, 0);
+    // ears: tall, set low, and they stick out a bit
+    curve(c, FF([[1034, 372], [1010, 367], [991, 364], [983, 384], [991, 424], [1004, 470], [1019, 502], [1040, 512]])); ink(c, n(245), 2.6);
+    curve(c, FF([[1372, 380], [1400, 372], [1424, 363], [1434, 382], [1425, 424], [1412, 470], [1396, 502], [1368, 512]])); ink(c, n(195), 2.6);
+    curve(c, FF([[1396, 388], [1418, 380], [1416, 410], [1402, 436], [1406, 458], [1392, 482]]), false); ink(c, null, 2);
+    faceShape(c); ink(c, n(look.beard ? 244 : 255), look.beard ? 3 : 4);
+    within(c, () => faceShape(c), () => {
+      const sh = (px, py, rx, ry, a) => { const [x, y] = F([px, py]); rx *= .53; ry *= .53; a *= look.shade; c.save(); c.translate(x, y); c.scale(1, ry / rx); c.fillStyle = glow(c, 0, 0, 0, rx, `rgba(0,0,0,${a})`, 'rgba(0,0,0,0)'); c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); };
+      sh(1400, 420, 120, 330, .6); sh(1005, 430, 70, 260, .35);          // the sides turn away
+      sh(1180, 268, 220, 58, .5);                                          // under the fringe
+      sh(1160, 388, 34, 44, .5); sh(1238, 386, 36, 44, .55);                // either side of the bridge
+      sh(1112, 420, 60, 22, .26); sh(1288, 418, 60, 22, .3);                // under the eyes
+      sh(1244, 455, 26, 74, .42); sh(1154, 480, 18, 34, .28);               // side of the nose
+      sh(1200, 520, 66, 24, .42); sh(1200, 606, 50, 16, .45);                // under the nose and lip
+      sh(1200, 704, 190, 84, .55); sh(1060, 590, 74, 110, .42); sh(1342, 590, 78, 110, .46); sh(1200, 545, 104, 34, .38);
+      if (look.shade < .5) { sh(1200, 700, 210, 130, 3); sh(1056, 580, 76, 130, 3); sh(1346, 580, 78, 130, 3); sh(1200, 534, 100, 32, 3.4); sh(1122, 580, 30, 60, 2); sh(1282, 580, 30, 60, 2); sh(1390, 420, 80, 320, .9); sh(1199, 622, 34, 40, 3.2); } // flat five o'clock shadow
+      // beard shadow
+      // jaw: dense along the edge, thinning up the cheek
+      for (let i = 0; i < 640 * look.beard; i++) {
+        const q = r() * (JAW.length - 1), k = Math.floor(q), a = JAW[k], b = JAW[Math.min(k + 1, JAW.length - 1)], jx = lerp(a[0], b[0], q - k), jy = lerp(a[1], b[1], q - k);
+        const d = r() ** 2.4 * 62, vx = 1200 - jx, vy = 500 - jy, l = Math.hypot(vx, vy), x = jx + vx / l * d, y = jy + vy / l * d;
+        if (y > 478 + d * .5) hairs(x, y, (x < 1200 ? 1 : -1) * r() * 7, 8 + r() * 9, d < 10 ? 1.7 : 1.2);
+      }
+      // moustache: full under the nose, running down past the corners of the mouth
+      for (let i = 0; i < 190 * Math.min(1, look.beard * 1.1); i++) { const t = r() * 2 - 1, u = Math.abs(t), x = 1200 + t * 84, y = 517 + u ** 1.6 * 44 + r() * (30 - u * 8); hairs(x, y, t * 9, 9, u < .5 ? 1.5 : 1.15); }
+      for (let i = 0; i < 36 * look.beard; i++) { const sd = i % 2 ? 1 : -1, y = 560 + r() * 74; hairs(1200 + sd * (84 + r() * 20 - (y - 560) * .1), y, sd * 2, 11, 1.2); }
+      for (let i = 0; i < 60 * look.beard; i++) { const y = 604 + r() * 46; hairs(1199 + (r() - .5) * (40 - (y - 604) * .3), y, (r() - .5) * 5, 11, 1.6); }
+    });
+    // nose: soft bridge, round wings
+    curve(c, FF([[1166, 462], [1154, 482], [1156, 502], [1170, 509], [1180, 504]]), false); ink(c, null, 1.8);
+    curve(c, FF([[1232, 440], [1246, 474], [1247, 498], [1234, 509], [1222, 504]]), false); ink(c, null, 2.2);
+    curve(c, FF([[1180, 505], [1200, 513], [1222, 505]]), false); ink(c, null, 2);
+    for (const k of [-1, 1]) { const [x, y] = F([1201 + k * 23, 501]); oval(c, x, y, 5, 2.4, k * .25); ink(c, INK, 0); }
+  }
+
+  // The letters stand in the grass and each has a note.
+  const GLYPH = { J: [[[.8, 0], [.8, .75], [.55, 1], [.2, .95], [.05, .72]]], A: [[[0, 1], [.5, 0], [1, 1]], [[.24, .7], [.76, .7]]], S: [[[.95, .15], [.55, 0], [.12, .12], [.1, .38], [.85, .58], [.92, .85], [.5, 1], [.05, .86]]], O: [[[.5, 0], [.95, .25], [.95, .75], [.5, 1], [.05, .75], [.05, .25], [.5, 0]]], N: [[[.05, 1], [.05, 0], [.95, 1], [.95, 0]]], T: [[[0, .02], [1, .02]], [[.5, 0], [.5, 1]]], F: [[[.95, .02], [.08, .02], [.08, 1]], [[.1, .5], [.75, .5]]] };
+  const LETTERS = [...'JASON TOFF'].map((ch, i) => ({ ch, x: X - 134 + i * 28 - (i > 4 ? 8 : 0), note: [60, 62, 64, 67, 69, 0, 72, 69, 67, 64][i], i })).filter(l => l.ch !== ' ');
+  function letters(c) {
+    for (const l of LETTERS) {
+      const h = bump('L' + l.i) * 26, y = 466 + Math.sin(l.i * 2.1) * 2;
+      oval(c, l.x + 12, y + 32, 13 - h * .2, 3.5); ink(c, G.night ? 0 : 60, 0);
+      at(c, l.x, y - h, Math.sin(l.i * 5) * .05, 1, () => {
+        const go = (dx, dy, w, col) => { for (const s of GLYPH[l.ch]) line(c, s.map(([a, b]) => [a * 19 + 2 + dx, b * 28 + dy]), w, col); };
+        for (let k = 4; k >= 0; k--) go(k, k, 9.6, INK); go(0, 0, 5.4, PAPER);
+      });
+    }
+  }
+
+  const BROWS = { '-1': [[1046, 378], [1054, 362], [1074, 348], [1104, 342], [1142, 349], [1178, 358], [1177, 369], [1140, 368], [1104, 363], [1072, 364]], 1: [[1220, 370], [1224, 356], [1260, 346], [1304, 335], [1332, 340], [1350, 360], [1358, 380], [1340, 364], [1314, 353], [1290, 359], [1254, 366]] };
+  function eye(c, s, shutBy, t) {
+    const [x, y] = F(s < 0 ? [1119, 388] : [1281, 385]); c.save(); if (look.wild) { c.translate(x, y); c.scale(1.24, 1.3); c.translate(-x, -y); }
+    const wide = bump('brow') * .5 + bump('ah') * .35, open = 1 - shutBy;
+    if (open > .12) {
+      const top = 7.5 + wide * 4, shape = () => curve(c, [[x - 21, y + 5 - (s > 0 ? 1 : 0)], [x - 12, y - 4], [x - 1, y - top], [x + 11, y - 4.5], [x + 22, y + 5], [x + 10, y + 7.5], [x - 9, y + 7.5]]);
+      shape(); ink(c, 250, 0);
+      let dx = clamp((G.mouse.x - x) / 26, -8, 8), dy = clamp((G.mouse.y - y) / 50, -2, 3);
+      if (!G.mouse.in) { dx = Math.sin(t * .5) * 5; dy = 0; }
+      within(c, shape, () => { oval(c, x + dx, y + dy, 8.8); ink(c, glow(c, x + dx, y + dy + 4, 1, 10, grey(120), grey(5)), 1.5); oval(c, x + dx, y + dy, 4); ink(c, INK, 0); c.fillStyle = PAPER; c.fillRect(x + dx - 4, y + dy - 5, 3, 3); });
+      shape(); ink(c, null, 1.3);
+      curve(c, [[x - 23, y + 6], [x - 12, y - 4.5], [x - 1, y - top - .5], [x + 11, y - 5], [x + 23, y + 6]], false); ink(c, null, 3);
+      curve(c, [[x - 17, y - 5], [x - 2, y - top - 5], [x + 14, y - 8], [x + 24, y + 1]], false); ink(c, null, 1.3);   // the crease
+      curve(c, [[x - 12, y + 14], [x + 1, y + 16], [x + 14, y + 13]], false); ink(c, null, 1.2, 120);
+    } else { curve(c, [[x - 21, y + 1], [x - 8, y + 7], [x + 8, y + 7], [x + 21, y + 1]], false); ink(c, null, 3.2); for (const k of [-14, -5, 5, 14]) line(c, [[x + k, y + 6], [x + k * 1.2, y + 11]], 1.6); }
+    c.restore();
+    const up = (look.wild ? 5 : 0) + bump('brow') * 11 + bump('ah') * 5;
+    at(c, 0, -up, 0, 1, () => { curve(c, FF(BROWS[s])); ink(c, INK, look.wild ? 5 : 1.6); const r = dice(40 + s); for (let i = 0; i < 34; i++) { const t2 = r(), px = s < 0 ? lerp(1058, 1176, t2) : lerp(1222, 1344, t2), py = s < 0 ? 356 - Math.sin(t2 * 3) * 9 : 360 - Math.sin(t2 * 2.5) * 20; line(c, FF([[px, py + 6], [px + s * 9, py - 5]]), 1.4); } });
+  }
+
+  function sheep(c, x, y, t, dir) {
+    const hop = bump('sheep') * 22, chew = Math.sin(t * 6) * 1.2;
+    oval(c, x, y + 1, 18, 3); ink(c, G.night ? 0 : 70, 0);
+    at(c, x, y - hop, 0, [dir, 1], () => {
+      for (const k of [-8, -3, 5, 10]) line(c, [[k, -8], [k + (hop ? 3 : Math.sin(t * 5 + k) * 1.5), 0]], 2.6);
+      const w = []; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, k = i % 2 ? 1.1 : .93; w.push([Math.cos(a) * 16 * k, -15 + Math.sin(a) * 10 * k]); }
+      curve(c, w); ink(c, fade(c, 0, -26, 0, -4, [0, 255], [1, 150]), 2);
+      at(c, 17, -14 + (hop ? -5 : 2 + chew), .5, 1, () => { oval(c, 0, 0, 7, 5); ink(c, INK, 1); oval(c, -4, -4, 4, 2, -.6); ink(c, INK, 1); c.fillStyle = PAPER; c.fillRect(1, -2, 2, 2); });
+    });
+  }
+  const sheepX = t => 676 + Math.sin(t * .17) * 62;
+
+  const n2 = nt => nt ? 80 : 190;
+  const mouthOpen = () => { const p = prog('ah'); return p < 0 ? 0 : Math.min(1, Math.sin(p * Math.PI) * 2.2); };
+
+  const S = Scenes.hill = {
+    cy: 329, look: X,
+    enter() { if (!this.met) { this.met = true; say('Hi, I’m Jason. Come on in.', 7); } },
+    draw(c, t) {
+      const nt = G.night;
+      backdrop('hill' + nt, k => paint(k, nt));
+      // sun or moon
+      const sy = 178, sx = 745, dip = bump('sun') * 10;
+      if (nt) { oval(c, sx, sy + dip, 30); ink(c, 255, 0); for (const [a, b, q] of [[-9, -6, 6], [8, 9, 8], [11, -12, 4]]) { oval(c, sx + a, sy + b + dip, q); ink(c, 175, 0); } }
+      else { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .12; poly(c, [[sx + Math.cos(a - .1) * 34, sy + dip + Math.sin(a - .1) * 34], [sx + Math.cos(a) * 48, sy + dip + Math.sin(a) * 48], [sx + Math.cos(a + .1) * 34, sy + dip + Math.sin(a + .1) * 34]]); ink(c, PAPER, 2); } oval(c, sx, sy + dip, 29); ink(c, PAPER, 2.5); }
+      const drift = Math.sin(t * .05) * 30;
+      cloud(c, 262 + drift, 190, 1.05, nt ? .9 : bump('rain') * .9); cloud(c, 930 - drift, 250, .8, nt ? .9 : 0); cloud(c, 70 + drift, 120, .9, nt ? .9 : 0); cloud(c, 620 + drift * 2, 60, 1.1, nt ? .9 : 0);
+      if (prog('rain') >= 0) for (let i = 0; i < 26; i++) { const q = (i * .37 + t * 2.2) % 1, x = 215 + drift + (i * 37 % 100); line(c, [[x, 212 + q * 190], [x - 2, 222 + q * 190]], 1.6, nt ? PAPER : INK); }
+
+      const sn = prog('sneeze'), rear = sn >= 0 && sn < .4 ? Math.sin(sn / .4 * Math.PI / 2) : 0, blow = sn >= .4 ? Math.sin((sn - .4) / .6 * Math.PI) : 0;
+      const snore = nt ? Math.sin(t * 1.4) * 2 : 0;
+      c.save(); c.translate(X, 446 - rear * 9 + blow * 8 - snore); c.scale(SIZE, SIZE); c.translate(-X, -446);
+      whole('head' + Head.style + nt, k => headStill(k, nt));
+      // eyes
+      const auto = (t % 5.3) > 5.12 ? 1 : 0;
+      const shut = nt || sn >= 0 ? 1 : auto;
+      eye(c, -1, Math.max(shut, bump('winkL') > .3 ? 1 : 0), t); eye(c, 1, Math.max(shut, bump('winkR') > .3 ? 1 : 0), t);
+      // mouth
+      const m = Math.max(mouthOpen(), blow * .7), my = 379;
+      if (m > .05) {
+        curve(c, [[X - 38, my], [X - 14, my - 7 - m * 5], [X + 14, my - 7 - m * 5], [X + 38, my], [X + 22, my + 6 + m * 38], [X, my + 8 + m * 44], [X - 22, my + 6 + m * 38]]); ink(c, 0, 5);
+        within(c, () => curve(c, [[X - 38, my], [X - 14, my - 7 - m * 5], [X + 14, my - 7 - m * 5], [X + 38, my], [X + 22, my + 6 + m * 38], [X, my + 8 + m * 44], [X - 22, my + 6 + m * 38]]), () => {
+          for (let i = -3; i < 3; i++) { c.beginPath(); c.roundRect(X + i * 11 + .5, my - 16, 10, 20, 3); ink(c, PAPER, 1.4); }
+          oval(c, X, my + 16 + m * 40, 20, 14); ink(c, 150, 2);
+        });
+      } else {
+        curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1240, 584], [1202, 596], [1162, 585]])); ink(c, n2(nt), 1.2);
+        curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1230, 569], [1202, 573], [1168, 570]])); ink(c, nt ? 50 : 120, 1);
+        curve(c, FF([[1132, 569], [1168, 570], [1190, 569], [1202, 573], [1216, 569], [1242, 569], [1270, 565]]), false); ink(c, null, 2.6);
+        if (nt) { const br = Math.sin(t * 1.4) * .5 + .5; oval(c, X + 1, my + 2, 4.5 + br * 3, 2 + br * 4.5); ink(c, 0, 2); }   // asleep: a small, slow puff
+      }
+      // hair
+      const rs = bump('hair'); at(c, rs ? Math.sin(t * 60) * 3 : 0, 0, 0, 1, () => whole('hair' + Head.style + nt, k => hair(k, nt ? 90 : 0)));
+      // flag in the hair
+      c.save(); if (look.wild) c.translate(0, -28);
+      const fy = 84; line(c, [[X + 34, 110], [X + 34, fy - 12]], 4); line(c, [[X + 34, 110], [X + 34, fy - 12]], 1.2, PAPER);
+      const w = Math.sin(t * 5) * 3; curve(c, [[X + 35, fy - 12], [X + 48, fy - 15 + w], [X + 64, fy - 10 - w], [X + 64, fy + 3 - w], [X + 48, fy - 1 + w], [X + 35, fy + 3]]); ink(c, PAPER, 2);
+      c.restore();
+      // a bird that lives in there
+      const b = prog('hair'); if (b >= 0) { const bx = X - 40 - b * 260, by = 120 - Math.sin(b * 2.4) * 45; at(c, bx, by, 0, 1, () => { const f = Math.sin(t * 26) * 9; oval(c, 0, 0, 9, 6); ink(c, PAPER, 2); poly(c, [[-9, -1], [-15, 1], [-9, 3]]); ink(c, INK, 1); poly(c, [[2, -2], [8, -4 - f], [10, 0]]); ink(c, INK, 2); c.fillRect(-5, -2, 2, 2); }); }
+      // door in the ear
+      const op = G.hover === ear ? 1 : 0; if (!op) { oval(c, X - 102, 302, 9, 16); ink(c, 190, 2); for (const k of [-3, 2]) line(c, [[X - 102 + k, 289], [X - 102 + k, 315]], 1.2); oval(c, X - 96, 303, 1.8); ink(c, INK, 0); }
+      else { oval(c, X - 102, 302, 9, 16); ink(c, 0, 2); thought(c, X - 103, 318, .56, { look: [0, .5], mouth: 'o', arms: [-1.1, .5] }); }
+      ladder(c, X - 150, 456, X - 105, 322, 19, 9);
+      c.restore();
+      // grass in front of the chin
+      const r = dice(31); for (let i = 0; i < 46; i++) { const x = X - 105 + i * 4.7; tuft(c, x, 446 + r() * 9, 7 + r() * 7, r); }
+      // sneeze cloud
+      if (blow) for (let i = 0; i < 16; i++) { const a = .5 + i * .14, d = (sn - .4) * 300 * (.6 + (i % 4) * .16); oval(c, X + Math.cos(a) * d, 366 + Math.sin(a) * d * .5, 5 + sn * 9); ink(c, PAPER, 2); }
+      if (nt) for (let i = 0; i < 3; i++) { const q = (t * .28 + i / 3) % 1; words(c, 'Z', X + 60 + q * 70 + Math.sin(q * 9) * 6, 372 - q * 120, 20 + Math.round(q * 2) * 10, PAPER); }
+      const sx2 = sheepX(t); sheep(c, sx2, 458, t, Math.cos(t * .17) > 0 ? 1 : -1); woolly.box[0] = sx2 - 24;
+      letters(c);
+    },
+  };
+  const sized = ([x, y, w, h]) => [X + (x - X) * SIZE, 446 + (y - 446) * SIZE, w * SIZE, h * SIZE];
+  const big = (...raw) => Object.assign(sized(raw), { raw });
+  const ear = { name: 'Climb the ladder and go in through the ear', box: big(X - 168, 276, 74, 184), act: () => go('eyes', { box: sized([X - 113, 284, 22, 36]) }) };
+  const BAHS = ['bah', 'baah', 'baaah', 'bahh', 'baahh', 'baaaaah', 'bahhh', 'baa', 'bah!', 'baaah?', 'baaaaaaaaah']; let lastBah = '';
+  const woolly = { name: 'Sheep', box: [666, 424, 48, 40], act() {
+    let b; do b = BAHS[Math.floor(Math.random() * BAHS.length)]; while (b === lastBah); lastBah = b;
+    const len = .22 + b.length * .07, f = 300 + Math.random() * 70;   // longer words get longer bleats
+    play('sheep', .5); Sound.tone(f, len, { type: 'sawtooth', to: f * .87, vol: .1 }); Sound.tone(f * 1.025, len, { type: 'square', to: f * .86, vol: .04 }); say(b, 2.5);
+  } };
+  const wake = () => { if (!G.night) return false; G.night = false; Sound.tone(300, .5, { to: 700, type: 'triangle' }); play('brow', .8); return true; };
+  S.spots = [
+    ear, woolly,
+    ...LETTERS.map(l => ({ name: 'Letter ' + l.ch, box: [l.x - 4, 460, 28, 44], act() { play('L' + l.i, .45); Sound.key(l.note); } })),
+    { name: 'Nose', box: big(X - 26, 300, 52, 50), act() { if (wake() || prog('sneeze') >= 0) return; play('sneeze', 1.6); Sound.tone(260, .5, { to: 520, type: 'triangle', vol: .2 }); Sound.noise(.55, { f: 2400, to: 500, vol: .7, at: .62 }); setTimeout(() => G.name === 'hill' && (G.shake = .3), 640); } },
+    { name: 'Mouth. Poke it twice to go in', box: big(X - 42, 362, 84, 60), act(s) { if (wake()) return; if (mouthOpen() > .2) return go('mouth', s); play('ah', 3.2); Sound.tone(150, .9, { to: 210, type: 'sawtooth', vol: .1, attack: .1 }); Sound.tone(302, .9, { to: 420, type: 'sine', vol: .1, attack: .1 }); } },
+    { name: 'Left eye', box: big(X - 70, 268, 52, 32), act() { if (wake()) return; play('winkL', .4); Sound.pop(); } },
+    { name: 'Right eye', box: big(X + 18, 268, 52, 32), act() { if (wake()) return; play('winkR', .4); Sound.pop(); } },
+    { name: 'Eyebrows', box: big(X - 82, 244, 166, 24), act() { if (wake()) return; play('brow', .5); Sound.tone(300, .25, { to: 800, type: 'sine', vol: .2 }); } },
+    { name: 'Flag. Go up to the hair', box: big(X + 26, 48, 46, 58), act: s => go('hair', s) },
+    { name: 'Hair', box: big(X - 124, 86, 242, 150), hit: p => p.y < 446 - 245 * SIZE || Math.abs(p.x - X) > 93 * SIZE, act() { if (prog('hair') >= 0) return; play('hair', 1.5); Sound.noise(.3, { f: 3000, vol: .3 }); for (let i = 0; i < 5; i++) Sound.tone(1900, .07, { to: 2700, type: 'sine', vol: .1, at: .3 + i * .16 }); } },
+    { name: 'Sun and moon', box: [697, 130, 96, 96], act() { G.night = !G.night; play('sun', .4); Sound.tone(G.night ? 660 : 330, .6, { to: G.night ? 220 : 880, type: 'triangle', vol: .2 }); } },
+    { name: 'Cloud', box: [205, 150, 125, 62], act() { play('rain', 2.4); Sound.noise(2.2, { f: 3800, vol: .16, attack: .3 }); } },
+  ];
+
+  // Changing the head also moves the places you can poke.
+  window.Head = {
+    style: 'engraved', names: Object.keys(STYLES),
+    set(name) { this.style = name; look = STYLES[name]; SIZE = look.size; for (const s of S.spots) if (s.box.raw) s.box = Object.assign(sized(s.box.raw), { raw: s.box.raw }); dirty = true; },
+  };
+}
