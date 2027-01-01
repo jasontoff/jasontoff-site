@@ -142,10 +142,10 @@
     const hop = bump('sheep') * 22, chew = Math.sin(t * 6) * 1.2;
     oval(c, x, y + 1, 18, 3); ink(c, G.night ? 0 : 70, 0);
     at(c, x, y - hop, 0, [dir, 1], () => {
-      for (const k of [-8, -3, 5, 10]) line(c, [[k, -8], [k + (hop ? 3 : Math.sin(t * 5 + k) * 1.5), 0]], 2.6);
+      for (const k of [-8, -3, 5, 10]) line(c, [[k, -8], [k + lerp(Math.sin(t * 5 + k) * 1.5, 3, hop / 22), 0]], 2.6);
       const w = []; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, k = i % 2 ? 1.1 : .93; w.push([Math.cos(a) * 16 * k, -15 + Math.sin(a) * 10 * k]); }
       curve(c, w); ink(c, fade(c, 0, -26, 0, -4, [0, 255], [1, 150]), 2);
-      at(c, 17, -14 + (hop ? -5 : 2 + chew), .5, 1, () => { oval(c, 0, 0, 7, 5); ink(c, INK, 1); oval(c, -4, -4, 4, 2, -.6); ink(c, INK, 1); c.fillStyle = PAPER; c.fillRect(1, -2, 2, 2); });
+      at(c, 17, -14 + lerp(2 + chew, -5, hop / 22), .5, 1, () => { oval(c, 0, 0, 7, 5); ink(c, INK, 1); oval(c, -4, -4, 4, 2, -.6); ink(c, INK, 1); c.fillStyle = PAPER; c.fillRect(1, -2, 2, 2); });
     });
   }
   // On a narrow screen it keeps to a shorter walk, so it stays in sight.
@@ -234,7 +234,7 @@
       else at(c, sx, sy, 0, sz, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .12; poly(c, [[Math.cos(a - .1) * 34, Math.sin(a - .1) * 34], [Math.cos(a) * 48, Math.sin(a) * 48], [Math.cos(a + .1) * 34, Math.sin(a + .1) * 34]]); ink(c, PAPER, 2); } oval(c, 0, 0, 29); ink(c, PAPER, 2.5); });
       const drift = Math.sin(t * .05) * 30;
       const [rx, ry, rz, rd] = rainAt(), rcx = rx + drift * rd / 30; cloud(c, rcx, ry, rz, nt ? .9 : bump('rain') * .9); cloud(c, 930 - drift, 250, .8, nt ? .9 : 0); cloud(c, 70 + drift, 120, .9, nt ? .9 : 0); cloud(c, 620 + drift * 2, 60, 1.1, nt ? .9 : 0);
-      if (prog('rain') >= 0) for (let i = 0; i < 26; i++) { const q = (i * .37 + t * 2.2) % 1, x = rcx + (i * 37 % 100 - 47) * rz; line(c, [[x, ry + 22 * rz + q * 190], [x - 2, ry + 22 * rz + 10 + q * 190]], 1.6, nt ? PAPER : INK); }
+      if (prog('rain') >= 0) { const r = dice(77); for (let i = 0; i < 30; i++) { const x = rcx + (i * 37 % 100 - 47) * rz, q = (r() + t * 2.2) % 1; line(c, [[x, ry + 22 * rz + q * 190], [x - 2, ry + 22 * rz + 10 + q * 190]], 1.6, nt ? PAPER : INK); } }
 
       const sn = prog('sneeze'), rear = sn >= 0 && sn < .4 ? Math.sin(sn / .4 * Math.PI / 2) : 0, blow = sn >= .4 ? Math.sin((sn - .4) / .6 * Math.PI) : 0;
       const snore = nt ? Math.sin(t * 1.4) * 2 : 0;
@@ -261,14 +261,20 @@
       }
       // hair
       c.save(); c.translate(0, -lift);
+      // a bird that lives in there: it comes up from behind and flies off over the top
+      const b = prog('bird'); if (b >= 0) at(c, X - 46 - b * 250, 128 - b * 250 - Math.sin(b * 9) * 8, -.12, 1.25, () => {
+        const up = Math.sin(t * 15) > 0;
+        poly(c, [[9, -3], [25, -8], [24, 3], [10, 5]]); ink(c, PAPER, 2);                    // tail
+        oval(c, 0, 0, 14, 8.5); ink(c, PAPER, 2); oval(c, -13, -6, 7.5, 7); ink(c, PAPER, 2);
+        c.fillStyle = PAPER; c.fillRect(-15, -6, 10, 6); poly(c, [[-20, -8], [-29, -4], [-20, -2]]); ink(c, INK, 1); oval(c, -15, -8, 1.6); ink(c, INK, 0);
+        poly(c, up ? [[-5, -2], [2, -27], [13, -3]] : [[-5, -1], [5, 20], [13, 0]]); ink(c, INK, 2, PAPER);   // wing
+      });
       const rs = bump('hair'); at(c, rs ? Math.sin(t * 60) * 3 : 0, 0, 0, 1, () => whole('hair' + Head.style + nt, k => hair(k, nt ? 90 : 0)));
       // flag in the hair
       c.save(); if (look.wild) c.translate(0, -28);
       const fy = 84; line(c, [[X + 34, 110], [X + 34, fy - 12]], 4); line(c, [[X + 34, 110], [X + 34, fy - 12]], 1.2, PAPER);
       const w = Math.sin(t * 5) * 3; curve(c, [[X + 35, fy - 12], [X + 48, fy - 15 + w], [X + 64, fy - 10 - w], [X + 64, fy + 3 - w], [X + 48, fy - 1 + w], [X + 35, fy + 3]]); ink(c, PAPER, 2);
       c.restore();
-      // a bird that lives in there
-      const b = prog('hair'); if (b >= 0) { const bx = X - 40 - b * 260, by = 120 - Math.sin(b * 2.4) * 45; at(c, bx, by, 0, 1, () => { const f = Math.sin(t * 26) * 9; oval(c, 0, 0, 9, 6); ink(c, PAPER, 2); poly(c, [[-9, -1], [-15, 1], [-9, 3]]); ink(c, INK, 1); poly(c, [[2, -2], [8, -4 - f], [10, 0]]); ink(c, INK, 2); c.fillRect(-5, -2, 2, 2); }); }
       // door in the ear
       // The frame and doorway are the same open or shut; only the door itself moves.
       const dx = X - 102, op = G.hover === ear; oval(c, dx, 302, 9, 16); ink(c, null, 4.4, PAPER); ink(c, op ? INK : 190, 2);
@@ -312,7 +318,7 @@
     { name: 'Right eye', box: big(X + 18, 268, 52, 32), act() { if (wake()) return; play('winkR', .4); Sound.pop(); } },
     { name: 'Eyebrows', box: big(X - 82, 244, 166, 24), act() { if (wake()) return; play('brow', .5); Sound.tone(300, .25, { to: 800, type: 'sine', vol: .2 }); } },
     { name: 'Flag. Go up to the hair', box: big(X + 26, 48, 46, 58), act: s => go('hair', s) },
-    { name: 'Hair', box: big(X - 124, 86, 242, 150), hit: p => p.y < 446 - 245 * SIZE || Math.abs(p.x - X) > 93 * SIZE, act() { if (prog('hair') >= 0) return; play('hair', 1.5); Sound.noise(.3, { f: 3000, vol: .3 }); for (let i = 0; i < 5; i++) Sound.tone(1900, .07, { to: 2700, type: 'sine', vol: .1, at: .3 + i * .16 }); } },
+    { name: 'Hair', box: big(X - 124, 86, 242, 150), hit: p => p.y < 446 - 245 * SIZE || Math.abs(p.x - X) > 93 * SIZE, act() { if (prog('bird') >= 0) return; play('hair', 1.5); play('bird', 2.6); Sound.noise(.3, { f: 3000, vol: .3 }); for (let i = 0; i < 5; i++) Sound.tone(1900, .07, { to: 2700, type: 'sine', vol: .1, at: .3 + i * .16 }); } },
     { name: 'Sun and moon', get box() { const [x, y, z] = sunAt(); return [x - 48 * z, y - 48 * z, 96 * z, 96 * z]; }, act() { G.night = !G.night; play('sun', .4); Sound.tone(G.night ? 660 : 330, .6, { to: G.night ? 220 : 880, type: 'triangle', vol: .2 }); } },
     { name: 'Cloud', get box() { const [x, y, z] = rainAt(); return [x - 57 * z, y - 40 * z, 119 * z, 60 * z]; }, act() { play('rain', 2.4); Sound.noise(2.2, { f: 3800, vol: .16, attack: .3 }); } },
   ];

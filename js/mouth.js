@@ -50,7 +50,8 @@
     draw(c, t) {
       backdrop('mouth', cave); out(c, t);
       for (const u of uppers) { const s = 1 - Math.abs(u.i - 6) * .035; tooth(c, u.x, u.y + 28, 35 * s, 46, true, bump('u' + u.i), u.i === 9); }
-      if (bump('u9') || (t % 4) < .4) { const u = uppers[9]; for (const a of [0, Math.PI / 2]) at(c, u.x - 5, u.y + 14, a, 1, () => { poly(c, [[-13, 0], [0, -2.4], [13, 0], [0, 2.4]]); ink(c, PAPER, 1.4); }); }
+      const gleam = Math.max(bump('u9'), (t % 4) < .5 ? Math.sin((t % 4) / .5 * Math.PI) * .75 : 0);   // the gold one twinkles
+      if (gleam > .1) { const u = uppers[9], R = 15 * gleam, p = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = i % 2 ? R * .2 : R; p.push([u.x - 2 + Math.sin(a) * d, u.y + 4 - Math.cos(a) * d]); } poly(c, p); ink(c, null, 4.5); ink(c, PAPER, 1, PAPER); }
       for (const k of teeth) tooth(c, k.x, k.y, TW, 58, false, bump('t' + k.i));
       for (const g of gaps) { const p = bump('g' + g.i) * 6; c.beginPath(); c.roundRect(g.x - 8, g.y + p, 16, 29, 5); ink(c, fade(c, g.x - 8, 0, g.x + 8, 0, [0, 70], [1, 0]), 2.4); line(c, [[g.x - 4, g.y + 5 + p], [g.x - 4, g.y + 20 + p]], 1.6, PAPER); }
       // gum in front of the roots
@@ -61,8 +62,8 @@
       curve(c, [[X, 486 - wag], [X + 4, 540 - wag * .5], [X - 2, 690]], false); ink(c, null, 3); const r = dice(2); for (let i = 0; i < 70; i++) { oval(c, X + (r() - .5) * 270, 505 + r() * 150 - wag * .7, 2.2, 1.4); ink(c, i % 2 ? 110 : 255, .8); }
       const d = bump('lick'); thought(c, X + 78, 516 - wag - d * 34, 1.15, { look: [clamp((G.mouse.x - 600) / 150, -1, 1), clamp((G.mouse.y - 480) / 100, -1, 1)], arms: d ? [-1.2, -1.2] : [.2 + Math.sin(t * 3) * .3, .2 + Math.cos(t * 3) * .3], mouth: d ? 'o' : 'smile', seed: 7 });
       // uvula
-      const u = prog('bell'), sw = u < 0 ? Math.sin(t * .9) * .05 : Math.sin(u * 26) * .5 * (1 - u);
-      at(c, X, 120, sw, 1.3, () => { curve(c, [[-26, -40], [-11, 12], [-8, 36], [-17, 56], [-11, 76], [0, 81], [11, 76], [17, 56], [8, 36], [11, 12], [26, -40]]); ink(c, fade(c, -18, 0, 18, 0, [0, 245], [.6, 170], [1, 50]), 3); });
+      const u = prog('bell'), sw = u < 0 ? Math.sin(t * .9) * .03 : Math.sin(u * 26) * .26 * (1 - u);   // it hangs from the top, so only the end swings
+      at(c, X, 68, sw, 1.3, () => { curve(c, [[-26, 0], [-11, 52], [-8, 76], [-17, 96], [-11, 116], [0, 121], [11, 116], [17, 96], [8, 76], [11, 52], [26, 0]]); ink(c, fade(c, -18, 0, 18, 0, [0, 245], [.6, 170], [1, 50]), 3); });
       // ladder up
       ladder(c, 262, 480, 262, 60, 24, 20); plate(c, 'EYES', 262, 496);
     },

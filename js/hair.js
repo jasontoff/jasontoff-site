@@ -22,19 +22,19 @@
       cloud(c, 250 + dr, 330, 1, nt ? .9 : 0); cloud(c, 850 - dr, 356, .8, nt ? .9 : 0); cloud(c, 120 - dr, 200, .7, nt ? .9 : 0); cloud(c, 900 + dr, 170, 1.1, nt ? .9 : 0);
       if (nt) G.W < 500 ? moon(c, 630, 150, 32) : moon(c, 690, 192, 40);
       // balloon
-      const b = prog('fly'), up = b < 0 ? 0 : Math.sin(b * Math.PI) * 260, bx = 352 + Math.sin(t * .8) * 5 + (b < 0 ? 0 : Math.sin(b * 12) * 24), by = 300 - up;
+      const b = prog('fly'), up = b < 0 ? 0 : (1 - Math.cos(b * TAU)) * 150, bx = 352 + Math.sin(t * .8) * 5 + (b < 0 ? 0 : Math.sin(b * TAU * 2) * Math.sin(b * Math.PI) * 24), by = 300 - up;
       curve(c, [[bx, by - 62], [bx + 40, by - 40], [bx + 34, by + 4], [bx + 9, by + 34], [bx - 9, by + 34], [bx - 34, by + 4], [bx - 40, by - 40]]); ink(c, glow(c, bx - 14, by - 36, 4, 74, PAPER, grey(70)), 3);
       for (const k of [-22, 0, 22]) { curve(c, [[bx + k * .2, by - 61], [bx + k * 1.1, by - 20], [bx + k * .3, by + 33]], false); ink(c, null, 1.8); }
       for (const k of [-9, 9]) line(c, [[bx + k, by + 34], [bx + k, by + 72]], 2);
-      thought(c, bx, by + 96, .8, { arms: b < 0 ? [.4, .4] : [-1.1, -1.1], mouth: b < 0 ? 'flat' : 'o', look: [clamp((G.mouse.x - bx) / 150, -1, 1), b < 0 ? 0 : 1], seed: 9 });
+      thought(c, bx, by + 85, .8, { arms: b < 0 ? [.4, .4] : [-1.1, -1.1], mouth: b < 0 ? 'flat' : 'o', look: [clamp((G.mouse.x - bx) / 150, -1, 1), b < 0 ? 0 : 1], seed: 9 });
       box(c, bx - 16, by + 72, 32, 24); ink(c, 215, 2.6); for (let i = 0; i < 4; i++) line(c, [[bx - 16, by + 77 + i * 5], [bx + 16, by + 77 + i * 5]], 1);
-      if (b < 0) line(c, [[bx, by + 96], [372, 440]], 2);
+      curve(c, b < 0 ? [[bx, by + 96], [bx + 6, by + 118], [372, 440]] : [[bx, by + 96], [bx + 3 + Math.sin(t * 5) * 3, by + 110], [bx + 1 + Math.sin(t * 5 - 1) * 6, by + 126]], false); ink(c, null, 2);
       // comb, left in
       at(c, 236, 470, -.18, 1, () => { for (let i = 0; i < 12; i++) { box(c, -62 + i * 11, -48, 5, 70); ink(c, 235, 2); } c.beginPath(); c.roundRect(-70, -72, 142, 27, 9); ink(c, fade(c, 0, -72, 0, -45, [0, 255], [1, 130]), 3); });
       // signpost
       box(c, PX - 5, 190, 10, 262); ink(c, fade(c, PX - 5, 0, PX + 5, 0, [0, 255], [1, 80]), 2.6); oval(c, PX, 187, 8); ink(c, PAPER, 2.6);
-      BOARDS.forEach((s, i) => { const h = G.hover?.href === s.href, w = 104, k = h ? Math.round(Math.sin(t * 14) * 2) : 0;
-        at(c, PX + k, s.y, 0, 1, () => { const d = s.d; poly(c, [[-d * w * .42, -13], [d * w * .5, -13], [d * (w * .5 + 14), 0], [d * w * .5, 13], [-d * w * .42, 13]]); ink(c, h ? 0 : 250, 3, h ? PAPER : INK); words(c, s.t, d * 7, 0, 20, h ? PAPER : INK); }); });
+      BOARDS.forEach((s, i) => { const h = G.hover?.href === s.href, w = 104;
+        at(c, PX, s.y, 0, 1, () => { const d = s.d; poly(c, [[-d * w * .42, -13], [d * w * .5, -13], [d * (w * .5 + 14), 0], [d * w * .5, 13], [-d * w * .42, 13]]); ink(c, h ? 0 : 250, 3); words(c, s.t, d * 7, 0, 20, h ? PAPER : INK); }); });
       // nest and egg
       const e = prog('egg'), hatch = e > .25;
       if (hatch) { const q = (e - .25) / .75; thought(c, 690, 418 - Math.sin(q * Math.PI) * 26, .8, { mouth: 'smile', arms: [-1 + Math.sin(t * 20) * .4, -1 + Math.cos(t * 20) * .4], seed: 11 }); }
@@ -42,7 +42,11 @@
       at(c, 690, 422, wob, 1, () => { if (!hatch) { oval(c, 0, -18, 18, 24); ink(c, glow(c, -6, -28, 2, 38, PAPER, grey(110)), 2.6); for (const [a, b2] of [[-6, -10], [7, -22], [3, -4], [-3, -30]]) { oval(c, a, b2, 2); ink(c, 60, 0); } } else { poly(c, [[-18, -18], [-11, -25], [-5, -17], [2, -25], [8, -17], [18, -24], [17, -6], [0, 6], [-16, -6]]); ink(c, 245, 2.6); } });
       const r = dice(21); for (let i = 0; i < 40; i++) { const a = r() * Math.PI, x = 690 + Math.cos(a) * 34; line(c, [[x - 14, 424 + r() * 14], [x + 14, 422 + r() * 16]], 2.4, i % 3 ? INK : 225); }
       // hatch down
-      const o = G.hover === down ? 1 : 0; oval(c, 600, 470, 34, 12); ink(c, 0, 5, 240); if (o) ladder(c, 600, 480, 600, 452, 20, 2); else { oval(c, 600, 466, 30, 10); ink(c, 175, 2.6); c.beginPath(); c.ellipse(600, 464, 8, 5, 0, Math.PI, 0); ink(c, null, 3); }
+      // The rim and hole are the same open or shut; open, the lid slides off to the right.
+      const o = G.hover === down; oval(c, 600, 470, 34, 12); ink(c, 0, 5, 240);
+      if (o) within(c, () => oval(c, 600, 470, 32, 10), () => ladder(c, 592, 492, 592, 456, 20, 4));
+      const lx = o ? 645 : 600, ly = o ? 470 : 466; if (o) { oval(c, lx, ly + 3, 30, 10); ink(c, INK, 2); }
+      oval(c, lx, ly, 30, 10); ink(c, 175, 2.6); c.beginPath(); c.ellipse(lx, ly - 2, 8, 5, 0, Math.PI, 0); ink(c, null, 3);
       // rope down the front
       line(c, [[820, 440], [820, 700]], 6); line(c, [[820, 440], [820, 700]], 2.4, PAPER); for (let y = 452; y < 690; y += 9) line(c, [[818, y], [822, y + 3]], 1.4); oval(c, 820, 438, 10, 7); ink(c, PAPER, 3);
       plate(c, 'HILL', 820, 416); plate(c, 'EYES', 600, 440);

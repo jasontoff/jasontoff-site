@@ -113,7 +113,7 @@ function curls(c, spots, seed, dark = 0) {
 // A Thought. They live in Jason's head and have his hair.
 // o: look [-1..1, -1..1], shut, walk, arms [l, r] angles, mouth, goggles, squash
 function thought(c, x, y, s, o = {}) {
-  const { look = [0, 0], shut = false, walk = 0, arms = [.5, .5], mouth = 'flat', squash = 0, goggles = false, seed = 1 } = o;
+  const { look = [0, 0], shut = false, walk = 0, arms = [.5, .5], mouth = 'flat', squash = 0, goggles = false, seed = 1, plain = false } = o;
   const r = dice(seed * 77);
   at(c, x, y, 0, s, () => {
     const lift = Math.abs(Math.sin(walk)) * 2;
@@ -125,7 +125,7 @@ function thought(c, x, y, s, o = {}) {
     for (const [i, sd] of [[0, -1], [1, 1]]) { const a = arms[i]; line(c, [[sd * 11, -11], [sd * (11 + Math.cos(a) * 9), -11 + Math.sin(a) * 9]], 2.2); oval(c, sd * (11 + Math.cos(a) * 10), -11 + Math.sin(a) * 10, 2); ink(c, INK, 0); }
     const pts = []; const n = 34;
     for (let i = 0; i < n; i++) { const a = i / n * TAU, w = 14 + Math.cos(a * 1) * 0 + (Math.sin(a) > 0 ? 2.5 : -1), h = 17; const j = i % 2 ? 1.13 : .97; pts.push([Math.cos(a) * w * j, -14 + Math.sin(a) * h * j + (r() - .5)]); }
-    poly(c, pts); ink(c, null, 5, PAPER); ink(c, glow(c, -5, -23, 4, 32, PAPER, grey(135)), 1.8);
+    poly(c, pts); ink(c, null, 5, PAPER); ink(c, plain ? PAPER : glow(c, -5, -23, 4, 32, PAPER, grey(135)), plain ? 2.6 : 1.8);   // plain: for small ones
     for (const [hx, hy, q] of [[-5, -31, 4], [1, -34, 5], [6, -30, 4]]) { oval(c, hx, hy, q); ink(c, 40, 1.5); c.beginPath(); c.arc(hx, hy, q * .45, 0, 4); ink(c, null, 1, 220); }
     if (goggles) { c.beginPath(); c.roundRect(-13, -25, 26, 12, 4); ink(c, 30, 1.6); c.fillStyle = PAPER; c.fillRect(-8 + look[0] * 2, -22, 5, 2); }
     else for (const ex of [-5.5, 5.5]) {

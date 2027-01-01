@@ -45,14 +45,26 @@
       const sx = 330 + (t * 9) % 420; for (const k of [-4, 4]) line(c, [[sx + k, 268], [sx + k, 274]], 1.6); oval(c, sx, 265, 8, 5.5); ink(c, PAPER, 1.8); oval(c, sx + 8, 264, 3.4, 2.6); ink(c, INK, 0);
       c.restore();
       const auto = (t % 5.3) > 5.12 ? 1 : 0, bl = Math.max(auto, Math.min(1, bump('blink') * 1.8));
-      if (bl) { box(c, w[0] - 100, w[1] - 60, 200, 64 * bl); ink(c, 80, 3); box(c, w[0] - 100, w[1] + 52 - 50 * bl, 200, 60); ink(c, 110, 3); }
+      if (bl) {   // eyelids: two curved edges that meet, with creases so they read as skin and not as wall
+        const edge = (y, dip) => { c.moveTo(w[0] - 100, y); c.quadraticCurveTo(w[0], y + dip, w[0] + 100, y); };
+        const lid = (y, far, v) => { c.beginPath(); edge(y, 30 * bl); c.lineTo(w[0] + 100, far); c.lineTo(w[0] - 100, far); c.closePath(); ink(c, v, 4); };
+        lid(w[1] + 58 - 60 * bl, w[1] + 90, 150); lid(w[1] - 62 + 60 * bl, w[1] - 90, 190);
+        for (const k of [11, 21]) { c.beginPath(); edge(w[1] - 62 + 60 * bl - k, 30 * bl - k * .8); ink(c, null, 1.6, 90); }
+      }
     });
     pane(c, w); ink(c, null, 3);
   }
   function lever(c, x, y, id) {
-    const a = -.5 + bump(id) * 1.1;
+    const a = -.5 + bump(id) * .85;
     at(c, x, y, a, 1, () => { line(c, [[0, 0], [0, -32]], 6); line(c, [[0, 0], [0, -32]], 2, PAPER); oval(c, 0, -34, 6); ink(c, PAPER, 2); });
     box(c, x - 19, y - 3, 38, 8); ink(c, 60, 2);
+  }
+  // Someone on the television: a few whole dots, so the dance can be followed.
+  function dancer(c, x, y, [l, r], duck, step) {
+    const d = duck ? 5 : 0;
+    for (const [s, up] of [[-1, l], [1, r]]) { line(c, [[x + s * 2, y - 7], [x + s * (step === s > 0 ? 5 : 2), y]], 2); line(c, up ? [[x + s * 3, y - 10 + d], [x + s * 6, y - 12 + d], [x + s * 6, y - 25 + d]] : [[x + s * 3, y - 10 + d], [x + s * 7, y - 8 + d], [x + s * 6, y - 3 + d]], 2); }
+    c.beginPath(); c.roundRect(x - 4, y - 19 + d, 8, 14 - d, 3); ink(c, PAPER, 2);
+    c.fillStyle = INK; c.fillRect(x - 4, y - 22 + d, 8, 5); c.fillRect(x - 3, y - 15 + d, 2, 2); c.fillRect(x + 1, y - 15 + d, 2, 2);
   }
   const vineLen = t => (t % 6) / 6;
   const S = Scenes.eyes = {
@@ -79,33 +91,37 @@
       // Camp PALS, on a shelf of its own
       c.save(); c.translate(248, 236); c.scale(.74, .74); c.translate(-246, -495);
       const cheer = bump('pals');
-      line(c, [[246, 428], [246, 404]], 3); const pw = Math.sin(t * 4) * 2; poly(c, [[245, 404], [220, 409 + pw], [245, 415]]); ink(c, 60, 2);
+      const pw = Math.sin(t * 4) * 2; poly(c, [[246, 398], [216, 406 + pw], [246, 415]]); ink(c, PAPER, 3); line(c, [[246, 428], [246, 398]], 6); line(c, [[246, 428], [246, 398]], 2.6, PAPER);
       poly(c, [[246, 428], [300, 490], [192, 490]]); ink(c, fade(c, 192, 0, 300, 0, [0, 255], [1, 175]), 3);
       poly(c, [[246, 428], [262, 490], [230, 490]]); ink(c, 20, 2);
-      thought(c, 206, 496 - cheer * 14, .8, { mouth: 'smile', arms: [cheer ? -1.1 : .4, -.5], seed: 13 });
-      thought(c, 288, 496 - cheer * 18, .9, { mouth: 'smile', arms: [-.5, cheer ? -1.1 : .4], seed: 17 });
+      thought(c, 206, 496 - cheer * 14, .8, { mouth: 'smile', arms: [cheer ? -1.1 : .4, -.5], seed: 13, plain: true });
+      thought(c, 288, 496 - cheer * 18, .9, { mouth: 'smile', arms: [-.5, cheer ? -1.1 : .4], seed: 17, plain: true });
       c.restore();
       // a jar of pin-back buttons
       const jb = bump('jar') * 12;
       c.beginPath(); c.roundRect(786, 322, 62, 44, 8); ink(c, 245, 2.6);
-      const bt = dice(19); for (let i = 0; i < 15; i++) { const x = 796 + (i % 5) * 10.5 + bt() * 3, y = 359 - Math.floor(i / 5) * 11 - bt() * 2 - (i > 9 ? jb * (1 + i % 3) : 0); oval(c, x, y, 6.4); ink(c, [255, 40, 150][i % 3], 1.8); if (i % 3 === 0) { c.fillStyle = INK; c.fillRect(x - 3, y - 2, 2, 2); c.fillRect(x + 1, y - 2, 2, 2); c.fillRect(x - 2, y + 2, 4, 1); } else if (i % 3 === 1) { oval(c, x, y, 2); ink(c, PAPER, 0); } else line(c, [[x - 3, y], [x + 3, y]], 1.6, PAPER); }
-      box(c, 782, 317, 70, 7); ink(c, jb ? null : 120, jb ? 0 : 2.4);
+      const bt = dice(19); for (let i = 0; i < 15; i++) { const x = 796 + (i % 5) * 10.5 + bt() * 3, y = 359 - Math.floor(i / 5) * 11 - bt() * 2 - (i > 9 ? jb * (.6 + i * 7 % 5 * .12) : 0); oval(c, x, y, 6.4); ink(c, [255, 40, 150][i % 3], 1.8); if (i % 3 === 0) { c.fillStyle = INK; c.fillRect(x - 3, y - 2, 2, 2); c.fillRect(x + 1, y - 2, 2, 2); c.fillRect(x - 2, y + 2, 4, 1); } else if (i % 3 === 1) { oval(c, x, y, 2); ink(c, PAPER, 0); } else line(c, [[x - 3, y], [x + 3, y]], 1.6, PAPER); }
+      at(c, 817, 320.5 - jb * .8, -jb * .006, 1, () => { box(c, -35, -3.5, 70, 7); ink(c, 120, 2.4); });   // the lid hops too
       // television: four Thoughts who have rehearsed
       const beat = t * (prog('tv') >= 0 ? 7 : 3.4);
       line(c, [[806, 404], [792, 386]], 3, PAPER); line(c, [[812, 404], [828, 384]], 3, PAPER);
       for (const k of [780, 840]) line(c, [[k, 470], [k + (k < 800 ? -4 : 4), 480]], 5);
       c.beginPath(); c.roundRect(764, 404, 94, 68, 7); ink(c, fade(c, 764, 0, 858, 0, [0, 235], [1, 110]), 3);
       const screen = () => { c.beginPath(); c.roundRect(771, 411, 64, 53, 9); };
-      screen(); ink(c, 225, 2.6);
+      screen(); ink(c, 255, 2.6);
       within(c, screen, () => { line(c, [[765, 452], [840, 452]], 1.6); const turn = Math.floor(beat / 4) % 3;
-        for (let i = 0; i < 4; i++) { const up = Math.sin(beat) > 0; thought(c, 780 + i * 15.5 + Math.sin(beat * .5) * 4, 459 - (i % 2) * 3, .5, { walk: beat, arms: turn === 0 ? [up ? -1.3 : .9, up ? -1.3 : .9] : turn === 1 ? [up ? -1.2 : .8, up ? .8 : -1.2] : [0, 0], squash: turn === 2 && up ? .5 : 0, seed: 20 + i }); } });
+        for (let i = 0; i < 4; i++) { const up = Math.sin(beat) > 0; dancer(c, 780 + i * 16 + Math.round(Math.sin(beat * .5) * 3), 460 - (i % 2) * 2, turn === 0 ? [up, up] : turn === 1 ? [up, !up] : [i % 2 > 0, i % 2 > 0], turn === 2 && up === i % 2 > 0, up); } });
       for (const y of [422, 436]) { oval(c, 846, y, 4); ink(c, PAPER, 1.8); } for (const y of [449, 454, 459]) line(c, [[842, y], [851, y]], 1.4);
       // toy box
       const o = prog('toys'), lid = o < 0 ? 0 : Math.min(1, Math.sin(o * Math.PI) * 3);
-      if (o >= 0) [['ball', -34], ['fish', 0], ['horn', 34]].forEach(([k, dx], i) => { const q = clamp(o * 1.15 - i * .05), x = 700 + dx * Math.sin(q * Math.PI / 2) * 1.4, y = 440 - Math.sin(q * Math.PI) * (110 + i * 14);
-        at(c, x, y, q * 7, 1, () => { if (k === 'ball') { oval(c, 0, 0, 11); ink(c, PAPER, 2); c.beginPath(); c.arc(0, 0, 11, 0, Math.PI); c.closePath(); ink(c, 70, 1); } else if (k === 'fish') { oval(c, 0, 0, 13, 8); ink(c, 200, 2); poly(c, [[11, 0], [21, -8], [21, 8]]); ink(c, 120, 2); oval(c, -6, -2, 1.6); ink(c, INK, 0); } else { poly(c, [[-14, -2], [6, -3], [15, -10], [15, 10], [6, 3], [-14, 2]]); ink(c, PAPER, 2); } }); });
+      if (lid) {   // the lid stands up at the back, the toys come out of the dark inside, and drop back in
+        poly(c, [[664, 426], [738, 426], [744, 426 - 24 * lid], [658, 426 - 24 * lid]]); ink(c, 235, 3);
+        poly(c, [[662, 434], [740, 434], [736, 425], [666, 425]]); ink(c, INK, 3);
+      }
+      if (o >= 0) [['ball', -34], ['fish', 0], ['horn', 34]].forEach(([k, dx], i) => { const q = clamp(o * 1.3 - i * .06), up = Math.sin(q * Math.PI), x = 701 + dx * (.55 + up * .6), y = 456 - up * (126 + i * 10);
+        if (up > 0) at(c, x, y, q * TAU, 1, () => { if (k === 'ball') { oval(c, 0, 0, 11); ink(c, PAPER, 2); c.beginPath(); c.arc(0, 0, 11, 0, Math.PI); c.closePath(); ink(c, 70, 1); } else if (k === 'fish') { oval(c, 0, 0, 13, 8); ink(c, 200, 2); poly(c, [[11, 0], [21, -8], [21, 8]]); ink(c, 120, 2); oval(c, -6, -2, 1.6); ink(c, INK, 0); } else { poly(c, [[-14, -2], [6, -3], [15, -10], [15, 10], [6, 3], [-14, 2]]); ink(c, PAPER, 2); } }); });
       box(c, 662, 432, 78, 42); ink(c, fade(c, 662, 0, 740, 0, [0, 255], [1, 150]), 3); words(c, 'THINGS', 701, 454, 20);
-      if (lid) { poly(c, [[660, 432], [742, 432], [748, 432 - 26 * lid], [654, 432 - 26 * lid]]); ink(c, 120, 3); } else { box(c, 657, 422, 88, 11); ink(c, 235, 3); }
+      if (!lid) { box(c, 657, 422, 88, 11); ink(c, 235, 3); }
       // desk and pilot
       thought(c, X + 50, 436 - J, 1.25, { look, arms: [bump('BLINK') || bump('ACHOO') ? -.9 : .3, .2 + Math.sin(t * 7) * .15], mouth: J ? 'o' : bump('pilot') ? 'smile' : 'flat', squash: bump('pilot') });
       poly(c, [[440, 432], [640, 432], [652, 452], [428, 452]]); ink(c, 235, 3); box(c, 434, 452, 212, 42); ink(c, fade(c, 0, 452, 0, 494, [0, 170], [1, 60]), 3);
@@ -113,10 +129,10 @@
       lever(c, 466, 438, 'BLINK'); lever(c, 522, 438, 'ACHOO');
       plate(c, 'BLINK', 466, 468); plate(c, 'SNEEZE', 522, 468);
       // hammock
-      const sw = Math.sin(t * 1.3) * 3; line(c, [[292, 330], [312, 372]], 2, PAPER); line(c, [[372, 330], [356, 372]], 2, PAPER);
-      const wk = prog('nap'); at(c, 334 + sw, 392 - J - (wk >= 0 ? Math.sin(wk * Math.PI) * 16 : 0), 0, 1, () => thought(c, 0, 0, .85, { shut: wk < 0, mouth: wk >= 0 ? 'smile' : 'flat', arms: wk >= 0 ? [-1.1, -1.1] : [.9, .9], seed: 5 }));
+      const sw = Math.sin(t * 1.3) * 3; for (const [x, e] of [[292, 309], [376, 359]]) { line(c, [[x, 330], [e + sw, 370]], 2, PAPER); oval(c, x, 329, 3.4); ink(c, PAPER, 2); }
+      const wk = prog('nap'); at(c, 334 + sw, 392 - J - (wk >= 0 ? Math.sin(wk * Math.PI) * 7 : 0), 0, 1, () => thought(c, 0, 0, .85, { shut: wk < 0, mouth: wk >= 0 ? 'smile' : 'flat', arms: wk >= 0 ? [-1.1, -1.1] : [.9, .9], seed: 5 }));
       curve(c, [[308 + sw, 368], [334 + sw, 382], [360 + sw, 368], [354 + sw, 390], [334 + sw, 399], [314 + sw, 390]]); ink(c, 210, 2.4); for (const k of [-12, 0, 12]) line(c, [[334 + sw + k, 379], [334 + sw + k * .8, 397]], 1.2);
-      if (wk >= 0) { oval(c, 334 + sw, 322, 11); ink(c, PAPER, 2); box(c, 329 + sw, 332, 10, 6); ink(c, 120, 2); for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; line(c, [[334 + sw + Math.cos(a) * 16, 322 + Math.sin(a) * 16], [334 + sw + Math.cos(a) * 23, 322 + Math.sin(a) * 23]], 2, PAPER); } }
+      if (wk >= 0) { oval(c, 334 + sw, 314, 11); ink(c, PAPER, 2); box(c, 329 + sw, 324, 10, 6); ink(c, 120, 2); for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; line(c, [[334 + sw + Math.cos(a) * 16, 314 + Math.sin(a) * 16], [334 + sw + Math.cos(a) * 23, 314 + Math.sin(a) * 23]], 2, PAPER); } }
       else { const q = (t * .4) % 1; words(c, 'Z', 352 + q * 12, 345 - q * 26, 20, PAPER); }
     },
   };
