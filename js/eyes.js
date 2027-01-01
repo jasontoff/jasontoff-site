@@ -67,12 +67,28 @@
     c.fillStyle = INK; c.fillRect(x - 4, y - 22 + d, 8, 5); c.fillRect(x - 3, y - 15 + d, 2, 2); c.fillRect(x + 1, y - 15 + d, 2, 2);
   }
   const vineLen = t => (t % 6) / 6;
+  // The ear door, open. The frame stays as it is in the room; the doorway shows the
+  // hill outside and the top of the ladder, and the door has swung in to the left.
+  const openDoor = c => {
+    const hole = () => { c.beginPath(); c.moveTo(220, 402); c.lineTo(220, 314); c.arc(246, 314, 26, Math.PI, 0); c.lineTo(272, 402); c.closePath(); };
+    within(c, hole, () => {
+      box(c, 218, 286, 56, 118); ink(c, G.night ? 0 : fade(c, 0, 288, 0, 370, [0, 190], [1, 250]), 0);
+      if (G.night) for (const [x, y] of [[236, 304], [258, 318], [244, 336], [265, 346]]) { box(c, x, y, 2, 2); ink(c, PAPER, 0); }
+      curve(c, [[210, 372], [232, 362], [256, 358], [284, 366], [284, 420], [210, 420]]); ink(c, G.night ? 50 : 215, 2, G.night ? 150 : INK);
+      for (const x of [240, 260]) line(c, [[x, 378], [x, 404]], 5); for (const x of [240, 260]) line(c, [[x, 378], [x, 404]], 2, PAPER);
+      line(c, [[240, 390], [260, 390]], 5); line(c, [[240, 390], [260, 390]], 2, PAPER);
+    });
+    hole(); ink(c, null, 2);
+    c.beginPath(); c.moveTo(220, 402); c.lineTo(220, 312); c.bezierCurveTo(219, 296, 212, 284, 205, 284); c.bezierCurveTo(198, 284, 194, 296, 194, 314); c.lineTo(194, 411); c.closePath(); ink(c, fade(c, 194, 0, 220, 0, [0, 190], [1, 90]), 2.4);
+    line(c, [[203, 287], [203, 407]], 1.4); line(c, [[212, 290], [212, 404]], 1.4); oval(c, 198.5, 358, 2.2, 3); ink(c, PAPER, 1.5);
+  };
   const S = Scenes.eyes = {
     span: [150, 498], look: X,
     enter() { if (!this.met) { this.met = true; say('This is where I sit.', 5); } },
     draw(c, t) {
       backdrop('eyes', room);
       WIN.forEach(w => outside(c, w, t));
+      if (G.hover?.ear) openDoor(c);
       const J = bump('ACHOO') * 18, look = [clamp((G.mouse.x - X) / 200, -1, 1), clamp((G.mouse.y - 380) / 150, -1, 1)];
       ladder(c, X, 396, X, 152, 22, 15);
       // hole to the mouth
@@ -145,7 +161,7 @@
     { name: 'Climb up to the hair', box: [500, 140, 40, 250], act: s => go('hair', { box: [500, 145, 40, 24] }) },
     { name: 'Nap', box: [300, 340, 68, 64], act() { if (prog('nap') >= 0) return; play('nap', 3); Sound.squeak(1.3); Sound.tone(1200, .5, { type: 'sine', vol: .15, at: .25 }); say('New idea: ' + IDEAS[idea++ % IDEAS.length], 4); } },
     hole,
-    { name: 'Back out through the ear', box: [208, 276, 76, 130], act: s => go('hill', s) },
+    { name: 'Back out through the ear', ear: true, box: [208, 276, 76, 130], act: s => go('hill', s) },
     { name: 'A vine', box: [768, 160, 48, 138], act() { Sound.tone(200, .6, { to: 900, type: 'triangle', vol: .15 }); say('It’s a vine. It lasts six seconds.<br>I used to look after it.'); } },
     { name: 'A very small room', box: [818, 246, 58, 62], act() { play('room', .4); Sound.pop(); say('We made an app called <a href="https://rooms.xyz">Rooms</a>.<br>People filled it with little rooms like this one.', 9); } },
     { name: 'Camp PALS', box: [192, 168, 112, 78], act() { play('pals', .7); Sound.squeak(1.1); Sound.squeak(.9); say('I helped start <a href="https://www.palsprograms.org/" target="_blank" rel="noopener">PALS</a>, camps where people with and without Down syndrome become friends.', 10); } },
