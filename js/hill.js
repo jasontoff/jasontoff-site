@@ -148,12 +148,14 @@
       at(c, 17, -14 + (hop ? -5 : 2 + chew), .5, 1, () => { oval(c, 0, 0, 7, 5); ink(c, INK, 1); oval(c, -4, -4, 4, 2, -.6); ink(c, INK, 1); c.fillStyle = PAPER; c.fillRect(1, -2, 2, 2); });
     });
   }
-  const sheepX = t => 676 + Math.sin(t * .17) * 62;
+  // On a narrow screen it keeps to a shorter walk, so it stays in sight.
+  const sheepX = t => G.W < 500 ? 650 + Math.sin(t * .17) * 22 : 676 + Math.sin(t * .17) * 62;
 
     const mouthOpen = () => { const p = prog('ah'); return p < 0 ? 0 : Math.min(1, Math.sin(p * Math.PI) * 2.2); };
 
-  // On a narrow screen the sun moves to the left, where there is room for it.
-  const sunAt = () => G.W < 500 ? [414, 118, .8] : [745, G.H < 420 ? 210 : 178, 1];
+  // On a narrow screen the sun moves to the left and the rain cloud to the right, where there is room.
+  const sunAt = () => G.W < 500 ? [414, Math.max(118, camY() + 42), .8] : [745, G.H < 420 ? 210 : 178, 1];
+  const rainAt = () => G.W < 500 ? [Math.min(664, camX() + G.W - 24), Math.max(150, camY() + 30), .56, 8] : [262, 190, 1.05, 30];   // x, y, size, drift
 
   // The open mouth. top: where the upper lip starts. m: how open, 0 to 1.
   function wideOpen(c, m, top, nt) {
@@ -220,7 +222,7 @@
   } };
 
   const S = Scenes.hill = {
-    span: [136, 508], look: X,
+    span: [136, 508], look: X, still: true,
     enter() { if (!this.met) { this.met = true; say('Hi, I’m Jason. Come on in.', 7); } },
     loose: (p, slack) => balls.some(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 3 + slack) && ball,
     draw(c, t) {
@@ -231,8 +233,8 @@
       if (nt) moon(c, sx, sy, Math.round(50 * sz));
       else at(c, sx, sy, 0, sz, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .12; poly(c, [[Math.cos(a - .1) * 34, Math.sin(a - .1) * 34], [Math.cos(a) * 48, Math.sin(a) * 48], [Math.cos(a + .1) * 34, Math.sin(a + .1) * 34]]); ink(c, PAPER, 2); } oval(c, 0, 0, 29); ink(c, PAPER, 2.5); });
       const drift = Math.sin(t * .05) * 30;
-      cloud(c, 262 + drift, 190, 1.05, nt ? .9 : bump('rain') * .9); cloud(c, 930 - drift, 250, .8, nt ? .9 : 0); cloud(c, 70 + drift, 120, .9, nt ? .9 : 0); cloud(c, 620 + drift * 2, 60, 1.1, nt ? .9 : 0);
-      if (prog('rain') >= 0) for (let i = 0; i < 26; i++) { const q = (i * .37 + t * 2.2) % 1, x = 215 + drift + (i * 37 % 100); line(c, [[x, 212 + q * 190], [x - 2, 222 + q * 190]], 1.6, nt ? PAPER : INK); }
+      const [rx, ry, rz, rd] = rainAt(), rcx = rx + drift * rd / 30; cloud(c, rcx, ry, rz, nt ? .9 : bump('rain') * .9); cloud(c, 930 - drift, 250, .8, nt ? .9 : 0); cloud(c, 70 + drift, 120, .9, nt ? .9 : 0); cloud(c, 620 + drift * 2, 60, 1.1, nt ? .9 : 0);
+      if (prog('rain') >= 0) for (let i = 0; i < 26; i++) { const q = (i * .37 + t * 2.2) % 1, x = rcx + (i * 37 % 100 - 47) * rz; line(c, [[x, ry + 22 * rz + q * 190], [x - 2, ry + 22 * rz + 10 + q * 190]], 1.6, nt ? PAPER : INK); }
 
       const sn = prog('sneeze'), rear = sn >= 0 && sn < .4 ? Math.sin(sn / .4 * Math.PI / 2) : 0, blow = sn >= .4 ? Math.sin((sn - .4) / .6 * Math.PI) : 0;
       const snore = nt ? Math.sin(t * 1.4) * 2 : 0;
@@ -307,7 +309,7 @@
     { name: 'Flag. Go up to the hair', box: big(X + 26, 48, 46, 58), act: s => go('hair', s) },
     { name: 'Hair', box: big(X - 124, 86, 242, 150), hit: p => p.y < 446 - 245 * SIZE || Math.abs(p.x - X) > 93 * SIZE, act() { if (prog('hair') >= 0) return; play('hair', 1.5); Sound.noise(.3, { f: 3000, vol: .3 }); for (let i = 0; i < 5; i++) Sound.tone(1900, .07, { to: 2700, type: 'sine', vol: .1, at: .3 + i * .16 }); } },
     { name: 'Sun and moon', get box() { const [x, y, z] = sunAt(); return [x - 48 * z, y - 48 * z, 96 * z, 96 * z]; }, act() { G.night = !G.night; play('sun', .4); Sound.tone(G.night ? 660 : 330, .6, { to: G.night ? 220 : 880, type: 'triangle', vol: .2 }); } },
-    { name: 'Cloud', box: [205, 150, 125, 62], act() { play('rain', 2.4); Sound.noise(2.2, { f: 3800, vol: .16, attack: .3 }); } },
+    { name: 'Cloud', get box() { const [x, y, z] = rainAt(); return [x - 57 * z, y - 40 * z, 119 * z, 60 * z]; }, act() { play('rain', 2.4); Sound.noise(2.2, { f: 3800, vol: .16, attack: .3 }); } },
   ];
 
   // Changing the head also moves the places you can poke.

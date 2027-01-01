@@ -50,9 +50,31 @@ function rest() {
   const [top, end] = G.scene?.span ?? [150, 500], free = G.H - G.foot, spare = free - (end - top), caption = (rail.matches ? 56 : 84) / G.S;
   return end + Math.max(clamp(spare, 0, 2), (spare - caption) * .5) - free + G.H / 2;
 }
+// How far the view may be dragged: only far enough to bring in something to poke
+// that doesn't already fit. Where everything fits, and always on the hill, it stays put.
+function reach() {
+  const x = G.scene?.look ?? 520, y = rest(), r = { x: [x, x], y: [y, y] };
+  if (!G.scene || G.scene.still) return r;
+  const half = (G.W - G.rail) / 2, up = G.H / 2, down = G.H / 2 - G.foot;
+  for (const { box: [a, b, w, h] } of G.scene.spots) {
+    const some = Math.max(0, h - 60);                       // part of a tall thing is enough
+    r.x[0] = Math.min(r.x[0], a - 12 + half); r.x[1] = Math.max(r.x[1], a + w + 12 - half);
+    r.y[0] = Math.min(r.y[0], b + some - 6 + up); r.y[1] = Math.max(r.y[1], b + h - some + 6 - down);
+  }
+  for (const [k, v] of [['x', x], ['y', y]]) r[k] = r[k].map(e => Math.abs(e - v) < 16 ? v : e);   // not worth moving for
+  return r;
+}
 function look(x, y = rest()) {
-  G.at = x; G.cx = clamp(x + G.rail / 2, G.W / 2, WORLD.w - G.W / 2);
-  G.cy = clamp(y, G.H / 2, WORLD.h - G.H / 2);
+  const r = reach();
+  G.at = clamp(x, ...r.x); G.cx = clamp(G.at + G.rail / 2, G.W / 2, WORLD.w - G.W / 2);
+  G.cy = clamp(clamp(y, ...r.y), G.H / 2, WORLD.h - G.H / 2);
+}
+// A little while after the last touch, the view goes back to the middle.
+let touched = 0;
+function settle() {
+  const x = G.scene.look ?? 520, y = rest();
+  if (drag || G.focus || G.glide || performance.now() - touched < 6000 || Math.abs(G.at - x) + Math.abs(G.cy - clamp(y, G.H / 2, WORLD.h - G.H / 2)) < 1) return;
+  if (calm.matches) look(x); else G.glide = { from: G.at, to: x, fromY: G.cy, toY: y, t0: performance.now() };
 }
 const camX = () => Math.round(G.cx - G.W / 2), camY = () => Math.round(G.cy - G.H / 2);
 
@@ -73,7 +95,8 @@ function backdrop(key, draw) {
 }
 
 function frame() {
-  if (G.glide) { const t = clamp((performance.now() - G.glide.t0) / 1400); look(lerp(G.glide.from, G.glide.to, 1 - (1 - t) ** 3)); if (t >= 1) G.glide = null; }
+  settle();
+  if (G.glide) { const g = G.glide, t = clamp((performance.now() - g.t0) / 1400), k = 1 - (1 - t) ** 3; look(lerp(g.from, g.to, k), g.toY == null ? undefined : lerp(g.fromY, g.toY, k)); if (t >= 1) G.glide = null; }
   const x0 = camX(), y0 = camY(), sk = G.shake > 0 ? Math.round((Math.random() - .5) * 8) : 0;
   pen.setTransform(1, 0, 0, 1, -x0 + sk, -y0 + (sk >> 1));
   G.scene.draw(pen, G.T);
@@ -139,8 +162,8 @@ function under(p, slack = 0) {
 let drag = null;
 view.addEventListener('pointerdown', e => {
   if (!G.scene) return;
-  G.focus = null; view.setPointerCapture(e.pointerId);
-  drag = { x: e.clientX, y: e.clientY, at: G.cx - G.rail / 2, cy: G.cy, moved: false };
+  touched = performance.now(); G.focus = null; view.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, at: G.at, cy: G.cy, moved: false };
   Object.assign(G.mouse, where(e), { in: true });
   const s = G.scene.playable && under(where(e)); if (s?.keyed) { poke(s); drag.key = s; }
   dirty = true;
@@ -156,10 +179,10 @@ view.addEventListener('pointermove', e => {
 });
 view.addEventListener('pointerup', e => {
   if (drag && !drag.moved && !drag.key) { const p = where(e), s = under(p) || (e.pointerType !== 'mouse' && under(p, 8)); if (s) poke(s, p); }
-  drag = null;
+  drag = null; touched = performance.now();
 });
-view.addEventListener('pointercancel', () => drag = null);
-view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) { look(G.cx - G.rail / 2 + e.deltaX / G.S, G.cy); dirty = true; } }, { passive: true });
+view.addEventListener('pointercancel', () => { drag = null; touched = performance.now(); });
+view.addEventListener('wheel', e => { if (G.W < 700 && Math.abs(e.deltaX) > 1) { touched = performance.now(); G.glide = null; look(G.at + e.deltaX / G.S, G.cy); dirty = true; } }, { passive: true });
 addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) G.scene.key?.(e); });
 // Turning, folding and unfolding all change the window's size.
 let size = '';
