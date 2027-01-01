@@ -154,9 +154,74 @@
   // On a narrow screen the sun moves to the left, where there is room for it.
   const sunAt = () => G.W < 500 ? [414, 118, .8] : [745, G.H < 420 ? 210 : 178, 1];
 
+  // The open mouth. top: where the upper lip starts. m: how open, 0 to 1.
+  function wideOpen(c, m, top, nt) {
+    const end = top + 10 + m * 46, mid = lerp(top + 10, end, .5), dim = nt ? .5 : 1;
+    const shape = () => curve(c, [[X - 35, top + 9 + m * 4], [X - 23, top + 1], [X - 8, top - 3], [X, top - 1], [X + 8, top - 3], [X + 23, top + 1], [X + 35, top + 9 + m * 4], [X + 32, mid + 5], [X + 19, end - 3], [X, end], [X - 19, end - 3], [X - 32, mid + 5]]);
+    shape(); ink(c, null, 13); shape(); ink(c, null, 9.5, 150 * dim); shape(); ink(c, 0, 3);          // lips
+    within(c, shape, () => {
+      for (const s of [-1, 1]) { c.beginPath(); c.ellipse(X + s * 13, top + 19, 13, 12, 0, Math.PI, 0); ink(c, null, 1.6, 95 * dim); }
+      oval(c, X, top + 22, 3, 6.5); ink(c, 130 * dim, 0);
+      oval(c, X, end + 1, 23, 8 + m * 11); ink(c, glow(c, X - 5, end - 12, 2, 30, grey(215 * dim), grey(95 * dim)), 2); line(c, [[X, end - 6 - m * 5], [X + 1, end - 1]], 1.6);
+      curve(c, [[X - 19, end - 1], [X - 16, end - 5.5], [X, end - 4], [X + 16, end - 5.5], [X + 19, end - 1], [X, end + 6]]); ink(c, 255 * dim, 1.6);   // lower teeth
+      let x = X;                                                                                       // teeth, biggest in the middle
+      [11, 9, 9.4, 7.5, 6].forEach((w, i) => { const low = top + [15.5, 14, 14.6, 12.6, 11.5][i]; for (const s of [-1, 1]) { c.beginPath(); c.roundRect(s > 0 ? x : 2 * X - x - w, top - 12, w, low - top + 12, [0, 0, 3.2, 3.2]); ink(c, 255 * dim, 1.1, 40); } x += w; });
+    });
+  }
+
+  // What comes out of the nose. They bounce off the ground, the letters and each
+  // other, and can be poked. Each lasts a while, and a poke makes it last longer.
+  const balls = []; let sneezed = false, then = 0, lastTap = 0;
+  const FLOOR = 505;
+  function launch() {
+    for (let i = 0; i < 16; i++) {
+      const a = .25 + i / 15 * (Math.PI - .5), v = 150 + Math.random() * 230;
+      balls.push({ x: X + (i % 2 ? 7 : -7) + Math.cos(a) * 6, y: 368 + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5 - 110 - Math.random() * 130, r: 5 + Math.random() * 5, left: 35 + Math.random() * 15 });
+    }
+    const most = G.W < 500 ? 36 : 64; if (balls.length > most) balls.splice(0, balls.length - most);
+  }
+  const boing = (b, hard) => { const now = performance.now(); if (hard < 90 || now - lastTap < 70) return; lastTap = now; Sound.tone(1500 - b.r * 95, .07, { to: 900 - b.r * 50, type: 'sine', vol: Math.min(.12, hard / 3000) }); };
+  function roll(dt) {
+    const x0 = camX(), x1 = x0 + G.W - G.rail, steps = 4, h = dt / steps;
+    const blocks = LETTERS.map(l => { const p = prog('L' + l.i), up = p < 0 ? 0 : Math.sin(p * Math.PI) * 26; return [l.x + 1, 466 - up, l.x + 25, 500 - up, p >= 0 && p < .5 ? -260 : 0]; });
+    for (let n = 0; n < steps; n++) {
+      for (const b of balls) {
+        b.vy += 620 * h; b.x += b.vx * h; b.y += b.vy * h;
+        for (const [l, t, r, d, push] of blocks) {
+          const qx = clamp(b.x, l, r), qy = clamp(b.y, t, d); let nx = b.x - qx, ny = b.y - qy, far = Math.hypot(nx, ny);
+          if (far >= b.r) continue;
+          if (far < .01) { nx = 0; ny = -1; far = 0; b.y = t - b.r; } else { nx /= far; ny /= far; b.x = qx + nx * b.r; b.y = qy + ny * b.r; }
+          const hit = b.vx * nx + (b.vy - push) * ny; if (hit < 0) { boing(b, -hit); const k = hit < -35 ? 1.66 : 1; b.vx -= hit * nx * k; b.vy -= hit * ny * k; }
+          b.vx *= 1 - .5 * h;
+        }
+        if (b.y > FLOOR - b.r) { b.y = FLOOR - b.r; boing(b, b.vy); b.vy = b.vy > 35 ? -b.vy * .7 : 0; b.vx *= 1 - .9 * h; }
+        if (b.x < x0 + b.r) { b.x = x0 + b.r; b.vx = Math.abs(b.vx) * .8; } else if (b.x > x1 - b.r) { b.x = x1 - b.r; b.vx = -Math.abs(b.vx) * .8; }
+      }
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, gap = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= gap * gap) continue;
+        const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d, ma = a.r * a.r, mb = b.r * b.r, over = (gap - d) / (ma + mb);
+        a.x -= nx * over * mb; a.y -= ny * over * mb; b.x += nx * over * ma; b.y += ny * over * ma;
+        const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v >= 0) continue;
+        boing(a, -v); const k = -(v < -30 ? 1.75 : 1) * v / (ma + mb); a.vx -= k * mb * nx; a.vy -= k * mb * ny; b.vx += k * ma * nx; b.vy += k * ma * ny;
+      }
+    }
+    for (const b of balls) b.left -= dt;
+    for (let i = balls.length - 1; i >= 0; i--) if (balls[i].left <= 0) balls.splice(i, 1);
+  }
+  const ball = { name: 'Ball', act(s, p) {
+    for (const b of balls) {
+      const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); if (d > 46) continue;
+      const f = d < b.r + 10 ? 1 : .55 * (1 - d / 46);
+      b.vx += (dx / (d || 1) * 170 + (Math.random() - .5) * 160) * f; b.vy = Math.min(b.vy, 0) - (330 + Math.random() * 120) * f; b.left = Math.max(b.left, 30);
+    }
+    Sound.pop();
+  } };
+
   const S = Scenes.hill = {
     span: [136, 508], look: X,
     enter() { if (!this.met) { this.met = true; say('Hi, I’m Jason. Come on in.', 7); } },
+    loose: (p, slack) => balls.some(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 3 + slack) && ball,
     draw(c, t) {
       const nt = G.night;
       backdrop('hill' + nt, k => paint(k, nt));
@@ -171,26 +236,26 @@
       const sn = prog('sneeze'), rear = sn >= 0 && sn < .4 ? Math.sin(sn / .4 * Math.PI / 2) : 0, blow = sn >= .4 ? Math.sin((sn - .4) / .6 * Math.PI) : 0;
       const snore = nt ? Math.sin(t * 1.4) * 2 : 0;
       c.save(); c.translate(X, 446 - rear * 9 + blow * 8 - snore); c.scale(SIZE, SIZE); c.translate(-X, -446);
-      whole('head' + Head.style + nt, k => headStill(k, nt));
+      // When he opens wide the top of the head goes up and the jaw stretches down to the grass.
+      const m = Math.max(mouthOpen(), blow * .7), my = 379, lift = m > .05 ? m * 18 : 0, still = keep('head' + Head.style + nt, k => headStill(k, nt)), cut = 376;
+      if (!lift) c.drawImage(still, 0, 0);
+      else { c.drawImage(still, 0, cut, WORLD.w, 84, 0, cut - lift, WORLD.w, 84 + lift); c.drawImage(still, 0, 0, WORLD.w, cut + 1, 0, -lift, WORLD.w, cut + 1); }
+      c.save(); c.translate(0, -lift);
       // eyes
       const auto = (t % 5.3) > 5.12 ? 1 : 0;
       const shut = nt || sn >= 0 ? 1 : auto;
       eye(c, -1, Math.max(shut, bump('winkL') > .3 ? 1 : 0), t); eye(c, 1, Math.max(shut, bump('winkR') > .3 ? 1 : 0), t);
+      c.restore();
       // mouth
-      const m = Math.max(mouthOpen(), blow * .7), my = 379;
-      if (m > .05) {
-        curve(c, [[X - 38, my], [X - 14, my - 7 - m * 5], [X + 14, my - 7 - m * 5], [X + 38, my], [X + 22, my + 6 + m * 38], [X, my + 8 + m * 44], [X - 22, my + 6 + m * 38]]); ink(c, 0, 5);
-        within(c, () => curve(c, [[X - 38, my], [X - 14, my - 7 - m * 5], [X + 14, my - 7 - m * 5], [X + 38, my], [X + 22, my + 6 + m * 38], [X, my + 8 + m * 44], [X - 22, my + 6 + m * 38]]), () => {
-          for (let i = -3; i < 3; i++) { c.beginPath(); c.roundRect(X + i * 11 + .5, my - 16, 10, 20, 3); ink(c, PAPER, 1.4); }
-          oval(c, X, my + 16 + m * 40, 20, 14); ink(c, 150, 2);
-        });
-      } else {
+      if (lift) wideOpen(c, m, 374 - lift, nt);
+      else {
         curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1240, 584], [1202, 596], [1162, 585]])); ink(c, n2(nt), 1.2);
         curve(c, FF([[1137, 568], [1160, 559], [1184, 552], [1200, 557], [1216, 552], [1242, 560], [1266, 566], [1230, 569], [1202, 573], [1168, 570]])); ink(c, nt ? 50 : 120, 1);
         curve(c, FF([[1132, 569], [1168, 570], [1190, 569], [1202, 573], [1216, 569], [1242, 569], [1270, 565]]), false); ink(c, null, 2.6);
         if (nt) { const br = Math.sin(t * 1.4) * .5 + .5; oval(c, X + 1, my + 2, 4.5 + br * 3, 2 + br * 4.5); ink(c, 0, 2); }   // asleep: a small, slow puff
       }
       // hair
+      c.save(); c.translate(0, -lift);
       const rs = bump('hair'); at(c, rs ? Math.sin(t * 60) * 3 : 0, 0, 0, 1, () => whole('hair' + Head.style + nt, k => hair(k, nt ? 90 : 0)));
       // flag in the hair
       c.save(); if (look.wild) c.translate(0, -28);
@@ -202,15 +267,20 @@
       // door in the ear
       const op = G.hover === ear ? 1 : 0; if (!op) { oval(c, X - 102, 302, 9, 16); ink(c, 190, 2); for (const k of [-3, 2]) line(c, [[X - 102 + k, 289], [X - 102 + k, 315]], 1.2); oval(c, X - 96, 303, 1.8); ink(c, INK, 0); }
       else { oval(c, X - 102, 302, 9, 16); ink(c, 0, 2); thought(c, X - 103, 318, .56, { look: [0, .5], mouth: 'o', arms: [-1.1, .5] }); }
-      ladder(c, X - 150, 456, X - 105, 322, 19, 9);
+      c.restore();
+      ladder(c, X - 150, 456, X - 105, 322 - lift, 19, 9);
       c.restore();
       // grass in front of the chin
       const r = dice(31); for (let i = 0; i < 46; i++) { const x = X - 105 + i * 4.7; tuft(c, x, 446 + r() * 9, 7 + r() * 7, r); }
       // sneeze cloud
-      if (blow) for (let i = 0; i < 16; i++) { const a = .5 + i * .14, d = (sn - .4) * 300 * (.6 + (i % 4) * .16); oval(c, X + Math.cos(a) * d, 366 + Math.sin(a) * d * .5, 5 + sn * 9); ink(c, PAPER, 2); }
+      if (blow && calm.matches) for (let i = 0; i < 16; i++) { const a = .5 + i * .14, d = (sn - .4) * 300 * (.6 + (i % 4) * .16); oval(c, X + Math.cos(a) * d, 366 + Math.sin(a) * d * .5, 5 + sn * 9); ink(c, PAPER, 2); }
       if (nt) for (let i = 0; i < 3; i++) { const q = (t * .28 + i / 3) % 1; words(c, 'Z', X + 60 + q * 70 + Math.sin(q * 9) * 6, 372 - q * 120, 20 + Math.round(q * 2) * 10, PAPER); }
       const sx2 = sheepX(t); sheep(c, sx2, 458, t, Math.cos(t * .17) > 0 ? 1 : -1); woolly.box[0] = sx2 - 24;
       letters(c);
+      if (sn >= .42 && !sneezed && !calm.matches) { sneezed = true; launch(); } else if (sn < .4) sneezed = false;
+      const now = performance.now(), dt = Math.min(.1, (now - then) / 1000); then = now;
+      if (balls.length) roll(dt);
+      for (const b of balls) { const q = b.r * Math.min(1, b.left * 2); oval(c, b.x, b.y, q); ink(c, PAPER, 2); if (q > 5) { c.beginPath(); c.arc(b.x, b.y, q * .55, .2, 1.4); ink(c, null, 1.2, 90); } }
     },
   };
   const sized = ([x, y, w, h]) => [X + (x - X) * SIZE, 446 + (y - 446) * SIZE, w * SIZE, h * SIZE];

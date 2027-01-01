@@ -127,12 +127,13 @@ function poke(s, p) { if (iris) return; Sound.wake(); s.act(s, p); dirty = true;
 
 const where = e => ({ x: e.clientX / G.S + camX(), y: e.clientY / G.S + camY() });
 function under(p, slack = 0) {
+  const l = G.scene.loose?.(p, slack); if (l) return l;
   return G.scene.spots.find(s => { const [x, y, w, h] = s.box; const near = p.x >= x - slack && p.x <= x + w + slack && p.y >= y - slack && p.y <= y + h + slack; return near && (!s.hit || slack || s.hit(p)); });
 }
 let drag = null;
 view.addEventListener('pointerdown', e => {
   if (!G.scene) return;
-  G.focus = G.glide = null; view.setPointerCapture(e.pointerId);
+  G.focus = null; view.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, at: G.cx - G.rail / 2, cy: G.cy, moved: false };
   Object.assign(G.mouse, where(e), { in: true });
   const s = G.scene.playable && under(where(e)); if (s?.keyed) { poke(s); drag.key = s; }
@@ -142,7 +143,7 @@ view.addEventListener('pointermove', e => {
   if (!G.scene) return;
   const p = where(e); Object.assign(G.mouse, p, { in: true });
   if (drag?.key) { const s = under(p); if (s?.keyed && s !== drag.key) { poke(s); drag.key = s; } }
-  else if (drag && (e.pointerType !== 'mouse' || G.W < 700)) { const d = e.clientX - drag.x, f = e.clientY - drag.y; if (Math.hypot(d, f) > 8) drag.moved = true; if (drag.moved) look(drag.at - d / G.S, drag.cy - f / G.S); }
+  else if (drag && (e.pointerType !== 'mouse' || G.W < 700)) { const d = e.clientX - drag.x, f = e.clientY - drag.y; if (Math.hypot(d, f) > 8) drag.moved = true; if (drag.moved) { G.glide = null; look(drag.at - d / G.S, drag.cy - f / G.S); } }
   const h = e.pointerType === 'mouse' ? under(p) : null;
   if (h !== G.hover) { G.hover = h; document.documentElement.style.cursor = h ? Hands.point : Hands.open; }
   dirty = true;
